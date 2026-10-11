@@ -66,10 +66,15 @@ export default function ClassCard({
           </span>
         </div>
         <p className="mt-3 text-center text-muted">Reads for {cls.readsFor}.</p>
+        <p className="mt-1 text-center text-xs text-muted">
+          {cls.leans.length > 0
+            ? cls.leans.map((g) => GENRES[g].name).join(" · ")
+            : "Every shelf"}
+        </p>
         <p className="mt-1 text-center text-gold">
           {player?.lean ?? result.lean
             ? `With a ${GENRES[(player?.lean ?? result.lean) as GenreId].name} lean.`
-            : "No lean yet. The drift will decide."}
+            : "No lean yet. Log books and one will show."}
         </p>
 
         {result.traits.length > 0 && (
@@ -210,7 +215,7 @@ export default function ClassCard({
           </div>
           <p className="mt-2 text-center text-sm text-muted">
             {xp === 0
-              ? "0 XP so far. Finish books, and the shelves take notice."
+              ? "0 XP so far. Finishing books earns more."
               : `${xp} XP · ${xpToNext} to Level ${level + 1}.`}
           </p>
         </div>

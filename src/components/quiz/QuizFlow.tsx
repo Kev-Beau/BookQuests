@@ -337,7 +337,7 @@ function ResultScreen({
       <p className="text-lg text-gold">
         {result.lean
           ? `With a ${GENRES[result.lean].name} lean.`
-          : "No lean yet. The drift will decide."}
+          : "No lean yet. Log books and one will show."}
       </p>
       {result.traits.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2">

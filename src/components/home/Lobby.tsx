@@ -252,7 +252,8 @@ export default function Lobby() {
           Looking for something?
         </h2>
         <p className="mt-1 text-sm leading-6 text-muted">
-          Tell the front desk your mood, and it slides a book across.
+          Tell the front desk what you're in the mood for, and it picks a
+          book for your stack.
         </p>
         <Link href="/ask" className="btn-primary mt-3 inline-block">
           Ask the front desk
@@ -369,8 +370,8 @@ export default function Lobby() {
       <section className="mt-8 rounded-2xl border border-line bg-surface p-4">
         <p className="text-sm leading-6 text-muted">
           {board.streak > 0
-            ? "The shelves noticed you came back. Keep the streak breathing."
-            : "Log a book today and start a streak."}
+            ? `You're on a ${board.streak}-day streak. Log again today to keep it going.`
+            : "Log a book today to start a streak."}
         </p>
         <div className="mt-3 flex items-center gap-4">
           <Link href="/log" className="btn-primary">

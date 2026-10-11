@@ -16,17 +16,11 @@ import { addToStack, loadLog, loadStack } from "@/lib/library";
 import { loadReading, startReading } from "@/lib/reading";
 import TabBar from "@/components/nav/TabBar";
 
-// When the catalog has no jacket copy, the desk speaks for the book
-// instead. Per-book hand notes (a `note` field in the pool) will replace
-// these over time.
-const DESK_VOUCHES: Record<FamilyId, string> = {
-  dreamer: "A door that opens where it says it will.",
-  sleuth: "The desk can confirm the grip holds.",
-  heartweaver: "The desk vouches for the company.",
-  sage: "The desk vouches for what it teaches.",
-  cultivator: "The desk has seen the results.",
-  wayfarer: "The desk vouches for it.",
-};
+// When the catalog has no jacket copy, the desk says so plainly and
+// stands behind the pick. Per-book hand notes (a `note` field in the
+// pool) will replace this over time.
+const DESK_VOUCH =
+  "No catalog description for this one, so the desk vouches for it.";
 
 type Length = "short" | "average" | "long" | "any";
 type Step = 1 | 2 | 3 | 4 | "result";
@@ -720,7 +714,7 @@ export default function AskPage() {
             </p>
           ) : (
             <p className="mt-3 text-sm italic leading-6 text-muted">
-              {DESK_VOUCHES[GENRES[selected.genre].family]}
+              {DESK_VOUCH}
             </p>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-3">

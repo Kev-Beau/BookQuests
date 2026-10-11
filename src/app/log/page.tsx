@@ -395,12 +395,12 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
           The ledger
         </p>
         <h1 className="font-display text-4xl font-semibold leading-tight text-ink">
-          {outcome.dnf ? "Set down, not judged." : "Recorded."}
+          {outcome.dnf ? "Marked as set down." : "Recorded."}
         </h1>
         {outcome.dnf ? (
           <p className="max-w-sm text-lg leading-8 text-muted">
-            No XP and no vote, as agreed. The book goes on the tried list, and
-            the shelves keep their opinion to themselves.
+            No XP and no vote. The book stays on your tried list, and the
+            shelves keep their opinion to themselves.
           </p>
         ) : (
           <div className="w-full max-w-sm rounded-xl border border-gold/30 bg-surface p-4">

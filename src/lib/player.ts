@@ -122,7 +122,7 @@ export function describeEvent(event: PlayerEvent): string {
     case "xp":
       return `+${event.amount} XP`;
     case "level-up":
-      return `Level ${event.level} reached. The shelves take notice.`;
+      return `Level ${event.level} reached.`;
     case "rank-up":
       return `${event.rank} reached in ${GENRES[event.genre].name}.`;
     case "lean-shift":

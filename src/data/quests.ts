@@ -28,7 +28,7 @@ export const DAILY_POOL: QuestDef[] = [
   },
   {
     id: "daily-stack",
-    title: "Feed the stack",
+    title: "Add to your stack",
     copy: "Add one book to your stack today.",
     xp: 25,
     metric: "stack-add",
@@ -36,7 +36,7 @@ export const DAILY_POOL: QuestDef[] = [
   },
   {
     id: "daily-finish",
-    title: "Carry one home",
+    title: "Finish a book",
     copy: "Finish a book today.",
     xp: 40,
     metric: "finish-book",
@@ -47,7 +47,7 @@ export const DAILY_POOL: QuestDef[] = [
 export const WEEKLY_POOL: QuestDef[] = [
   {
     id: "weekly-two",
-    title: "Two off the pile",
+    title: "Finish two books",
     copy: "Finish two books this week.",
     xp: 75,
     metric: "finish-two",
@@ -72,7 +72,7 @@ export interface AchievementDef {
 export const ACHIEVEMENTS: AchievementDef[] = [
   {
     id: "first-light",
-    title: "First Light",
+    title: "First Book",
     copy: "Log your first finished book.",
   },
   {
@@ -87,7 +87,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: "the-long-road",
-    title: "The Long Road",
+    title: "Well Rounded",
     copy: "Finish a book in all five families.",
   },
   {
