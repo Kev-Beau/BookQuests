@@ -255,6 +255,7 @@ function ReadShelf({
   const [sort, setSort] = useState<"recent" | "rating" | "genre" | "length">(
     "recent"
   );
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const ROW_SIZE = 6;
 
   if (read.length === 0) {
@@ -308,10 +309,18 @@ function ReadShelf({
 
       {rows.map((row, rowIdx) => (
         <div key={rowIdx} className={`flex ${rowIdx > 0 ? "mt-6" : ""}`}>
-          {row.map((entry) => (
+          {row.map((entry, i) => {
+            const rowStart = rowIdx * ROW_SIZE;
+            const shelfIdx = rowStart + i;
+            return (
             <div
               key={entry.id}
-              className="group relative -mr-12 w-24 transition-transform duration-200 hover:z-30 hover:-translate-y-3 hover:scale-105"
+              onMouseEnter={() => setHoveredIdx(shelfIdx)}
+              onMouseLeave={() => setHoveredIdx(null)}
+              className={`group relative -mr-12 w-24 transition-transform duration-200 ${
+                hoveredIdx === shelfIdx ? "z-30 -translate-y-3 scale-105" : ""
+              }`}
+              style={{ zIndex: hoveredIdx === shelfIdx ? 30 : read.length - shelfIdx }}
             >
               <button
                 onClick={() => onOpen(entry)}
@@ -330,7 +339,7 @@ function ReadShelf({
                   <div className="aspect-[2/3] w-full rounded-md bg-line shadow-md" />
                 )}
                 {entry.status === "dnf" && (
-                  <span className="absolute left-1 top-1 rounded bg-ink/80 px-1.5 py-0.5 text-[10px] text-surface">
+                  <span className="absolute right-1 top-1 rounded bg-ink/80 px-1.5 py-0.5 text-[10px] text-surface">
                     set down
                   </span>
                 )}
@@ -344,7 +353,8 @@ function ReadShelf({
                 </p>
               ) : null}
             </div>
-          ))}
+            );
+          })}
         </div>
       ))}
     </div>
