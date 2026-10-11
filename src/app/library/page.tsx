@@ -252,8 +252,6 @@ function ReadShelf({
   covers: Record<string, string | null>;
   onOpen: (entry: LogEntry) => void;
 }) {
-  const [spread, setSpread] = useState(false);
-
   if (read.length === 0) {
     return (
       <div className="mt-10 rounded-2xl border border-dashed border-line p-8 text-center">
@@ -273,26 +271,13 @@ function ReadShelf({
   return (
     <div className="mt-6">
       <p className="mb-3 text-xs text-muted">
-        {spread
-          ? "Tap a cover to open it."
-          : "Books lean together. Hover or tap the shelf to spread them."}
+        Hover a book to pull it from the shelf. Tap to open.
       </p>
-      <div
-        className="flex flex-wrap"
-        onMouseEnter={() => setSpread(true)}
-        onMouseLeave={() => setSpread(false)}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) setSpread((s) => !s);
-        }}
-      >
+      <div className="flex flex-wrap pt-2">
         {read.map((entry) => (
           <div
             key={entry.id}
-            className={`relative w-24 transition-all duration-200 ${
-              spread
-                ? "mb-4 mr-3"
-                : "-mr-14 hover:z-30 hover:mr-0 hover:-translate-y-2"
-            }`}
+            className="group relative -mr-14 w-24 transition-transform duration-200 hover:z-30 hover:-translate-y-3 hover:scale-105"
           >
             <button
               onClick={() => onOpen(entry)}
@@ -305,10 +290,10 @@ function ReadShelf({
                   alt=""
                   width={96}
                   height={144}
-                  className="aspect-[2/3] w-full rounded-md object-cover shadow-sm"
+                  className="aspect-[2/3] w-full rounded-md object-cover shadow-md group-hover:shadow-lg"
                 />
               ) : (
-                <div className="aspect-[2/3] w-full rounded-md bg-line" />
+                <div className="aspect-[2/3] w-full rounded-md bg-line shadow-md" />
               )}
               {entry.status === "dnf" && (
                 <span className="absolute left-1 top-1 rounded bg-ink/80 px-1.5 py-0.5 text-[10px] text-surface">
@@ -316,15 +301,13 @@ function ReadShelf({
                 </span>
               )}
             </button>
-            <p
-              className={`mt-1 truncate text-xs text-ink ${
-                spread ? "" : "invisible"
-              }`}
-            >
+            <p className="mt-1 truncate text-xs text-ink opacity-0 group-hover:opacity-100">
               {entry.title}
             </p>
-            {entry.status === "finished" && entry.rating && spread ? (
-              <p className="-mt-1 text-xs text-gold">{"★".repeat(entry.rating)}</p>
+            {entry.status === "finished" && entry.rating ? (
+              <p className="text-xs text-gold opacity-0 group-hover:opacity-100">
+                {"★".repeat(entry.rating)}
+              </p>
             ) : null}
           </div>
         ))}
