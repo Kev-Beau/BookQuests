@@ -251,10 +251,19 @@ export default function AskPage() {
     );
   }
 
-  async function start() {
-    const list = buildCandidates(family, genre, intensity, length);
+  // Deal a hand: seed everything the enriched pool already knows, then
+  // fetch only what it lacks.
+  async function deal(list: PoolBook[]) {
     setCandidates(list);
     setSelectedIdx(0);
+    const seedCovers: Record<string, string | null> = {};
+    const seedDetails: Record<string, string> = {};
+    for (const book of list) {
+      if (book.coverUrl) seedCovers[book.id] = book.coverUrl;
+      if (book.description) seedDetails[book.id] = book.description;
+    }
+    setCovers((prev) => ({ ...seedCovers, ...prev }));
+    setDetails((prev) => ({ ...seedDetails, ...prev }));
     if (list.length === 0) {
       setExhausted(true);
       setStep("result");
@@ -262,9 +271,19 @@ export default function AskPage() {
     }
     setExhausted(false);
     setStep("result");
-    setLoading(true);
-    await prefetch(list);
-    setLoading(false);
+    const need = list.filter(
+      (b) => b.coverUrl === undefined || b.description === undefined
+    );
+    if (need.length > 0) {
+      setLoading(true);
+      await prefetch(need);
+      setLoading(false);
+    }
+  }
+
+  function start() {
+    const list = buildCandidates(family, genre, intensity, length);
+    return deal(list);
   }
 
   function resetQuiz() {
@@ -324,15 +343,7 @@ export default function AskPage() {
   async function ignoreAll() {
     buryMany(candidates.map((c) => c.id));
     const rest = buildCandidates(family, genre, intensity, length);
-    setCandidates(rest);
-    setSelectedIdx(0);
-    if (rest.length === 0) {
-      setExhausted(true);
-      return;
-    }
-    setLoading(true);
-    await prefetch(rest);
-    setLoading(false);
+    await deal(rest);
   }
 
   function nextCard() {
@@ -557,9 +568,7 @@ export default function AskPage() {
             onClick={() => {
               setGenre("librarian");
               const list = buildCandidates(family, "librarian", intensity, "any");
-              setCandidates(list);
-              setSelectedIdx(0);
-              setExhausted(list.length === 0);
+              return deal(list);
             }}
             className="btn-primary"
           >
