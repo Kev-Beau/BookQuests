@@ -71,6 +71,44 @@ export function addLogEntry(entry: LogEntry): void {
   }
 }
 
+// Editing past entries, so mistakes are correctable. Returns the updated
+// entry, or null if the id was not found.
+export function updateLogEntry(
+  id: string,
+  changes: Partial<Pick<LogEntry, "status" | "rating" | "pages" | "genre">>
+): LogEntry | null {
+  try {
+    const log = loadLog();
+    let updated: LogEntry | null = null;
+    const next = log.map((e) => {
+      if (e.id !== id) return e;
+      updated = { ...e, ...changes };
+      return updated;
+    });
+    if (!updated) return null;
+    window.localStorage.setItem(LOG_KEY, JSON.stringify(next));
+    return updated;
+  } catch {
+    return null;
+  }
+}
+
+// Returns the removed entry so the caller can adjust player counts.
+export function removeLogEntry(id: string): LogEntry | null {
+  try {
+    const log = loadLog();
+    const removed = log.find((e) => e.id === id) ?? null;
+    if (!removed) return null;
+    window.localStorage.setItem(
+      LOG_KEY,
+      JSON.stringify(log.filter((e) => e.id !== id))
+    );
+    return removed;
+  } catch {
+    return null;
+  }
+}
+
 // The stack: books the reader wants to read. Lighter than a BookRecord,
 // because shelf (genre) and ratings are decided at log time, not wish time.
 export interface StackEntry {

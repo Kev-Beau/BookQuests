@@ -4,12 +4,16 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import TabBar from "@/components/nav/TabBar";
+import { GENRES, type GenreId } from "@/data/classes";
+import { ensurePlayer, savePlayer } from "@/lib/player";
 import {
   addToStack,
   loadBooks,
   loadLog,
   loadStack,
   removeFromStack,
+  removeLogEntry,
+  updateLogEntry,
   type LogEntry,
   type StackEntry,
 } from "@/lib/library";
@@ -37,7 +41,23 @@ export default function LibraryPage() {
   const [stack, setStack] = useState<StackEntry[]>([]);
   const [readingIds, setReadingIds] = useState<string[]>([]);
   const [covers, setCovers] = useState<Record<string, string | null>>({});
+  const [editing, setEditing] = useState<LogEntry | null>(null);
   const [ready, setReady] = useState(false);
+
+  function refreshRead() {
+    setRead(loadLog());
+    const books = loadBooks();
+    const map: Record<string, string | null> = {};
+    for (const entry of loadLog()) {
+      map[entry.bookId] = books[entry.bookId]?.coverUrl ?? null;
+    }
+    setCovers(map);
+  }
+
+  function handleEditorClose() {
+    setEditing(null);
+    refreshRead();
+  }
 
   // Stack search.
   const [query, setQuery] = useState("");
@@ -45,16 +65,11 @@ export default function LibraryPage() {
   const [results, setResults] = useState<SearchItem[]>([]);
 
   useEffect(() => {
-    setRead(loadLog());
     setStack(loadStack());
     setReadingIds(loadReading().map((r) => r.id));
-    const books = loadBooks();
-    const map: Record<string, string | null> = {};
-    for (const entry of loadLog()) {
-      map[entry.bookId] = books[entry.bookId]?.coverUrl ?? null;
-    }
-    setCovers(map);
+    refreshRead();
     setReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function refreshStack() {
@@ -117,7 +132,7 @@ export default function LibraryPage() {
       )}
 
       {ready && shelf === "read" && (
-        <ReadShelf read={read} covers={covers} />
+        <ReadShelf read={read} covers={covers} onOpen={setEditing} />
       )}
 
       {ready && shelf === "stack" && (
@@ -221,6 +236,8 @@ export default function LibraryPage() {
         </div>
       )}
 
+      {editing && <EntryEditor entry={editing} onClose={handleEditorClose} />}
+
       <TabBar />
     </main>
   );
@@ -229,9 +246,11 @@ export default function LibraryPage() {
 function ReadShelf({
   read,
   covers,
+  onOpen,
 }: {
   read: LogEntry[];
   covers: Record<string, string | null>;
+  onOpen: (entry: LogEntry) => void;
 }) {
   if (read.length === 0) {
     return (
@@ -252,7 +271,11 @@ function ReadShelf({
     <div className="mt-6 grid grid-cols-3 gap-3">
       {read.map((entry) => (
         <div key={entry.id}>
-          <div className="relative">
+          <button
+            onClick={() => onOpen(entry)}
+            aria-label={`Edit ${entry.title}`}
+            className="relative block w-full text-left"
+          >
             {covers[entry.bookId] ? (
               <Image
                 src={covers[entry.bookId] as string}
@@ -269,13 +292,227 @@ function ReadShelf({
                 set down
               </span>
             )}
-          </div>
+          </button>
           <p className="mt-1 truncate text-xs text-ink">{entry.title}</p>
           {entry.status === "finished" && entry.rating ? (
             <p className="text-xs text-gold">{"★".repeat(entry.rating)}</p>
           ) : null}
         </div>
       ))}
+    </div>
+  );
+}
+
+function EntryEditor({
+  entry,
+  onClose,
+}: {
+  entry: LogEntry;
+  onClose: () => void;
+}) {
+  const [status, setStatus] = useState(entry.status);
+  const [rating, setRating] = useState(entry.rating ?? 3);
+  const [pages, setPages] = useState(String(entry.pages));
+  const [genre, setGenre] = useState<GenreId>(entry.genre);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+
+  const book = loadBooks()[entry.bookId];
+
+  function applyCountChanges(
+    before: LogEntry,
+    after: LogEntry
+  ): void {
+    const b = before.status === "finished" ? 1 : 0;
+    const a = after.status === "finished" ? 1 : 0;
+    const player = ensurePlayer();
+    if (before.genre === after.genre) {
+      if (b !== a) {
+        player.booksByGenre[after.genre] = Math.max(
+          0,
+          (player.booksByGenre[after.genre] ?? 0) + (a - b)
+        );
+      }
+    } else {
+      if (b > 0) {
+        player.booksByGenre[before.genre] = Math.max(
+          0,
+          (player.booksByGenre[before.genre] ?? 0) - 1
+        );
+      }
+      if (a > 0) {
+        player.booksByGenre[after.genre] =
+          (player.booksByGenre[after.genre] ?? 0) + 1;
+      }
+    }
+    savePlayer(player);
+  }
+
+  function save() {
+    const pagesNum = parseInt(pages, 10) || entry.pages;
+    const after: LogEntry = {
+      ...entry,
+      status,
+      genre,
+      pages: pagesNum,
+      rating: status === "finished" ? rating : undefined,
+    };
+    updateLogEntry(entry.id, {
+      status: after.status,
+      rating: after.rating,
+      pages: after.pages,
+      genre: after.genre,
+    });
+    applyCountChanges(entry, after);
+    onClose();
+  }
+
+  function remove() {
+    const removed = removeLogEntry(entry.id);
+    if (removed) {
+      applyCountChanges(removed, { ...removed, status: "dnf" });
+    }
+    onClose();
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 sm:items-center"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-t-2xl border border-line bg-surface p-5 sm:rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start gap-3">
+          {book?.coverUrl ? (
+            <Image
+              src={book.coverUrl}
+              alt=""
+              width={48}
+              height={72}
+              className="h-[72px] w-[48px] rounded object-cover"
+            />
+          ) : (
+            <div className="h-[72px] w-[48px] rounded bg-line" />
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-xl font-semibold leading-tight text-ink">
+              {entry.title}
+            </h2>
+            {book?.author && (
+              <p className="truncate text-xs text-muted">{book.author}</p>
+            )}
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="text-muted hover:text-ink"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="mt-5">
+          <label className="mb-2 block text-sm font-semibold uppercase tracking-wide text-muted">
+            Status
+          </label>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setStatus("finished")}
+              className={`flex-1 rounded-lg border px-3 py-2 text-sm text-ink ${
+                status === "finished"
+                  ? "border-gold bg-surface font-semibold"
+                  : "border-line bg-surface"
+              }`}
+            >
+              Finished
+            </button>
+            <button
+              onClick={() => setStatus("dnf")}
+              className={`flex-1 rounded-lg border px-3 py-2 text-sm text-ink ${
+                status === "dnf"
+                  ? "border-gold bg-surface font-semibold"
+                  : "border-line bg-surface"
+              }`}
+            >
+              Set it down
+            </button>
+          </div>
+        </div>
+
+        {status === "finished" && (
+          <div className="mt-4">
+            <label className="mb-2 block text-sm font-semibold uppercase tracking-wide text-muted">
+              Rating
+            </label>
+            <div className="flex gap-1.5">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button
+                  key={n}
+                  onClick={() => setRating(n)}
+                  aria-label={`${n} stars`}
+                  className={`text-2xl leading-none ${
+                    n <= rating ? "text-gold" : "text-line"
+                  }`}
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="mt-4">
+          <label className="mb-2 block text-sm font-semibold uppercase tracking-wide text-muted">
+            Pages
+          </label>
+          <input
+            type="number"
+            min={1}
+            value={pages}
+            onChange={(e) => setPages(e.target.value)}
+            className="w-full rounded-lg border border-line bg-background px-3 py-2 text-ink outline-none focus:border-gold"
+          />
+        </div>
+
+        <div className="mt-4">
+          <label className="mb-2 block text-sm font-semibold uppercase tracking-wide text-muted">
+            Shelf
+          </label>
+          <select
+            value={genre}
+            onChange={(e) => setGenre(e.target.value as GenreId)}
+            className="w-full rounded-lg border border-line bg-background px-3 py-2 text-ink outline-none focus:border-gold"
+          >
+            {Object.values(GENRES).map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="mt-6 flex items-center justify-between gap-3">
+          {confirmRemove ? (
+            <button
+              onClick={remove}
+              className="text-sm font-semibold text-gold underline-offset-4 hover:underline"
+            >
+              Really remove?
+            </button>
+          ) : (
+            <button
+              onClick={() => setConfirmRemove(true)}
+              className="text-sm text-muted underline-offset-4 hover:underline"
+            >
+              Remove entry
+            </button>
+          )}
+          <button onClick={save} className="btn-primary">
+            Save
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
