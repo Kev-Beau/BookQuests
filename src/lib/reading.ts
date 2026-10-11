@@ -42,6 +42,10 @@ export function startReading(entry: {
     if (reading.some((r) => r.id === entry.id)) return;
     reading.unshift({
       ...entry,
+      // The catalog occasionally reports zero pages; progress math needs a
+      // real total, so unknown lengths start at one and get corrected on
+      // finish.
+      pages: Math.max(1, entry.pages || 1),
       currentPage: 0,
       startedAt: new Date().toISOString(),
     });

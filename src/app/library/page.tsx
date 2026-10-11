@@ -252,6 +252,8 @@ function ReadShelf({
   covers: Record<string, string | null>;
   onOpen: (entry: LogEntry) => void;
 }) {
+  const [spread, setSpread] = useState(false);
+
   if (read.length === 0) {
     return (
       <div className="mt-10 rounded-2xl border border-dashed border-line p-8 text-center">
@@ -267,38 +269,66 @@ function ReadShelf({
       </div>
     );
   }
+
   return (
-    <div className="mt-6 grid grid-cols-3 gap-3">
-      {read.map((entry) => (
-        <div key={entry.id}>
-          <button
-            onClick={() => onOpen(entry)}
-            aria-label={`Edit ${entry.title}`}
-            className="relative block w-full text-left"
+    <div className="mt-6">
+      <p className="mb-3 text-xs text-muted">
+        {spread
+          ? "Tap a cover to open it."
+          : "Books lean together. Hover or tap the shelf to spread them."}
+      </p>
+      <div
+        className="flex flex-wrap"
+        onMouseEnter={() => setSpread(true)}
+        onMouseLeave={() => setSpread(false)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setSpread((s) => !s);
+        }}
+      >
+        {read.map((entry) => (
+          <div
+            key={entry.id}
+            className={`relative w-24 transition-all duration-200 ${
+              spread
+                ? "mb-4 mr-3"
+                : "-mr-14 hover:z-30 hover:mr-0 hover:-translate-y-2"
+            }`}
           >
-            {covers[entry.bookId] ? (
-              <Image
-                src={covers[entry.bookId] as string}
-                alt=""
-                width={96}
-                height={144}
-                className="aspect-[2/3] w-full rounded-md object-cover"
-              />
-            ) : (
-              <div className="aspect-[2/3] w-full rounded-md bg-line" />
-            )}
-            {entry.status === "dnf" && (
-              <span className="absolute right-1 top-1 rounded bg-ink/80 px-1.5 py-0.5 text-[10px] text-surface">
-                set down
-              </span>
-            )}
-          </button>
-          <p className="mt-1 truncate text-xs text-ink">{entry.title}</p>
-          {entry.status === "finished" && entry.rating ? (
-            <p className="text-xs text-gold">{"★".repeat(entry.rating)}</p>
-          ) : null}
-        </div>
-      ))}
+            <button
+              onClick={() => onOpen(entry)}
+              aria-label={`Open ${entry.title}`}
+              className="relative block w-full text-left"
+            >
+              {covers[entry.bookId] ? (
+                <Image
+                  src={covers[entry.bookId] as string}
+                  alt=""
+                  width={96}
+                  height={144}
+                  className="aspect-[2/3] w-full rounded-md object-cover shadow-sm"
+                />
+              ) : (
+                <div className="aspect-[2/3] w-full rounded-md bg-line" />
+              )}
+              {entry.status === "dnf" && (
+                <span className="absolute left-1 top-1 rounded bg-ink/80 px-1.5 py-0.5 text-[10px] text-surface">
+                  set down
+                </span>
+              )}
+            </button>
+            <p
+              className={`mt-1 truncate text-xs text-ink ${
+                spread ? "" : "invisible"
+              }`}
+            >
+              {entry.title}
+            </p>
+            {entry.status === "finished" && entry.rating && spread ? (
+              <p className="-mt-1 text-xs text-gold">{"★".repeat(entry.rating)}</p>
+            ) : null}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -492,25 +522,40 @@ function EntryEditor({
           </select>
         </div>
 
-        <div className="mt-6 flex items-center justify-between gap-3">
+        <div className="mt-6">
           {confirmRemove ? (
-            <button
-              onClick={remove}
-              className="text-sm font-semibold text-gold underline-offset-4 hover:underline"
-            >
-              Really remove?
-            </button>
+            <div>
+              <p className="text-sm leading-6 text-muted">
+                Do you wish to permanently remove this entry from your shelf?
+              </p>
+              <div className="mt-2 flex items-center gap-4">
+                <button
+                  onClick={remove}
+                  className="text-sm font-semibold text-gold underline-offset-4 hover:underline"
+                >
+                  Yes, remove it
+                </button>
+                <button
+                  onClick={() => setConfirmRemove(false)}
+                  className="text-sm text-muted underline-offset-4 hover:underline"
+                >
+                  Keep it
+                </button>
+              </div>
+            </div>
           ) : (
-            <button
-              onClick={() => setConfirmRemove(true)}
-              className="text-sm text-muted underline-offset-4 hover:underline"
-            >
-              Remove entry
-            </button>
+            <div className="flex items-center justify-between gap-3">
+              <button
+                onClick={() => setConfirmRemove(true)}
+                className="text-sm text-muted underline-offset-4 hover:underline"
+              >
+                Remove entry
+              </button>
+              <button onClick={save} className="btn-primary">
+                Save
+              </button>
+            </div>
           )}
-          <button onClick={save} className="btn-primary">
-            Save
-          </button>
         </div>
       </div>
     </div>

@@ -56,13 +56,14 @@ export default function Lobby() {
     const raw = pageInputs[entry.id];
     const n = parseInt(raw ?? "", 10);
     if (isNaN(n) || n < 0) return;
+    const safePages = Math.max(1, entry.pages);
     // The input marks the position you are on now, not a delta, so a
     // mistyped entry can be corrected by simply logging the truth.
     const target =
       progressMode === "percent"
-        ? Math.round((Math.min(100, n) / 100) * entry.pages)
+        ? Math.round((Math.min(100, n) / 100) * safePages)
         : n;
-    const after = Math.max(0, Math.min(entry.pages, target));
+    const after = Math.max(0, Math.min(safePages, target));
     const gained = Math.max(0, after - entry.currentPage);
     updateProgress(entry.id, after);
     if (gained > 0) {
@@ -150,8 +151,9 @@ export default function Lobby() {
           </div>
           <div className="mt-3 space-y-3">
             {reading.map((entry) => {
-              const pct = Math.round((entry.currentPage / entry.pages) * 100);
-              const done = entry.currentPage >= entry.pages;
+              const safePages = Math.max(1, entry.pages);
+              const pct = Math.round((entry.currentPage / safePages) * 100);
+              const done = entry.pages > 0 && entry.currentPage >= entry.pages;
               return (
                 <div
                   key={entry.id}
