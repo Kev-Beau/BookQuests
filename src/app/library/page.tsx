@@ -252,11 +252,19 @@ function ReadShelf({
   covers: Record<string, string | null>;
   onOpen: (entry: LogEntry) => void;
 }) {
-  const [sort, setSort] = useState<"recent" | "rating" | "genre" | "length">(
+  const [view, setView] = useState<"recent" | "genre" | "rating" | "length">(
     "recent"
   );
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const ROW_SIZE = 6;
+
+  const RATING_SHELF_LABELS = [
+    "Not for me",
+    "It was fine",
+    "Liked it",
+    "Really liked it",
+    "New favorite",
+  ];
 
   if (read.length === 0) {
     return (
@@ -275,17 +283,50 @@ function ReadShelf({
   }
 
   const list = [...read];
-  if (sort === "rating") {
-    list.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
-  } else if (sort === "genre") {
-    list.sort((a, b) => GENRES[a.genre].name.localeCompare(GENRES[b.genre].name));
-  } else if (sort === "length") {
+  if (view === "length") {
     list.sort((a, b) => b.pages - a.pages);
   }
 
-  const rows: LogEntry[][] = [];
-  for (let i = 0; i < list.length; i += ROW_SIZE) {
-    rows.push(list.slice(i, i + ROW_SIZE));
+  interface ShelfGroup {
+    label: string | null;
+    entries: LogEntry[];
+  }
+  const groups: ShelfGroup[] = [];
+
+  if (view === "genre") {
+    const byGenre = new Map<GenreId, LogEntry[]>();
+    for (const entry of list) {
+      const bucket = byGenre.get(entry.genre) ?? [];
+      bucket.push(entry);
+      byGenre.set(entry.genre, bucket);
+    }
+    const rosterOrder = Object.keys(GENRES) as GenreId[];
+    const ordered = [...byGenre.entries()].sort((a, b) => {
+      const diff = b[1].length - a[1].length;
+      if (diff !== 0) return diff;
+      return rosterOrder.indexOf(a[0]) - rosterOrder.indexOf(b[0]);
+    });
+    for (const [genre, entries] of ordered) {
+      groups.push({ label: GENRES[genre].name, entries });
+    }
+  } else if (view === "rating") {
+    const finished = list.filter((e) => e.status === "finished");
+    for (let n = 5; n >= 1; n--) {
+      groups.push({
+        label: `${n} star${n > 1 ? "s" : ""} · ${RATING_SHELF_LABELS[n - 1]}`,
+        entries: finished.filter((e) => e.rating === n),
+      });
+    }
+    groups.push({
+      label: "Unrated",
+      entries: finished.filter((e) => typeof e.rating !== "number"),
+    });
+    groups.push({
+      label: "Set down",
+      entries: list.filter((e) => e.status === "dnf"),
+    });
+  } else {
+    groups.push({ label: null, entries: list });
   }
 
   return (
@@ -295,68 +336,99 @@ function ReadShelf({
           Hover a book to pull it from the shelf. Tap to open.
         </p>
         <select
-          value={sort}
-          onChange={(e) => setSort(e.target.value as typeof sort)}
-          aria-label="Sort shelf"
+          value={view}
+          onChange={(e) => setView(e.target.value as typeof view)}
+          aria-label="Organize shelves"
           className="shrink-0 rounded-lg border border-line bg-surface px-2 py-1 text-xs text-ink outline-none focus:border-gold"
         >
           <option value="recent">Recently read</option>
-          <option value="rating">Rating</option>
-          <option value="genre">Genre</option>
-          <option value="length">Length</option>
+          <option value="genre">By genre</option>
+          <option value="rating">By rating</option>
+          <option value="length">By length</option>
         </select>
       </div>
 
-      {rows.map((row, rowIdx) => (
-        <div key={rowIdx} className={`flex ${rowIdx > 0 ? "mt-6" : ""}`}>
-          {row.map((entry, i) => {
-            const rowStart = rowIdx * ROW_SIZE;
-            const shelfIdx = rowStart + i;
-            return (
-            <div
-              key={entry.id}
-              onMouseEnter={() => setHoveredIdx(shelfIdx)}
-              onMouseLeave={() => setHoveredIdx(null)}
-              className={`group relative -mr-12 w-24 transition-transform duration-200 ${
-                hoveredIdx === shelfIdx ? "z-30 -translate-y-3 scale-105" : ""
-              }`}
-              style={{ zIndex: hoveredIdx === shelfIdx ? 30 : read.length - shelfIdx }}
-            >
-              <button
-                onClick={() => onOpen(entry)}
-                aria-label={`Open ${entry.title}`}
-                className="relative block w-full text-left"
-              >
-                {covers[entry.bookId] ? (
-                  <Image
-                    src={covers[entry.bookId] as string}
-                    alt=""
-                    width={96}
-                    height={144}
-                    className="aspect-[2/3] w-full rounded-md object-cover shadow-md group-hover:shadow-lg"
-                  />
-                ) : (
-                  <div className="aspect-[2/3] w-full rounded-md bg-line shadow-md" />
-                )}
-                {entry.status === "dnf" && (
-                  <span className="absolute right-1 top-1 rounded bg-ink/80 px-1.5 py-0.5 text-[10px] text-surface">
-                    set down
-                  </span>
-                )}
-              </button>
-              <p className="mt-1 truncate text-xs text-ink opacity-0 group-hover:opacity-100">
-                {entry.title}
-              </p>
-              {entry.status === "finished" && entry.rating ? (
-                <p className="text-xs text-gold opacity-0 group-hover:opacity-100">
-                  {"★".repeat(entry.rating)}
-                </p>
-              ) : null}
-            </div>
-            );
-          })}
-        </div>
-      ))}
+      {groups.map((group, gi) => {
+        if (group.entries.length === 0) return null;
+        const rows: LogEntry[][] = [];
+        for (let i = 0; i < group.entries.length; i += ROW_SIZE) {
+          rows.push(group.entries.slice(i, i + ROW_SIZE));
+        }
+        const offset = groups
+          .slice(0, gi)
+          .reduce((sum, g) => sum + g.entries.length, 0);
+        return (
+          <div key={gi} className="mb-10">
+            {group.label && (
+              <div className="mb-3 flex items-baseline justify-between">
+                <h3 className="font-display text-lg font-semibold text-ink">
+                  {group.label}
+                </h3>
+                <span className="text-xs text-muted">
+                  {group.entries.length}
+                </span>
+              </div>
+            )}
+            {rows.map((row, rowIdx) => (
+              <div key={rowIdx} className={`flex ${rowIdx > 0 ? "mt-6" : ""}`}>
+                {row.map((entry, i) => {
+                  const shelfIdx = offset + i;
+                  return (
+                    <div
+                      key={entry.id}
+                      onMouseEnter={() => setHoveredId(entry.id)}
+                      onMouseLeave={() => setHoveredId(null)}
+                      className={`group relative -mr-12 w-24 transition-transform duration-200 ${
+                        hoveredId === entry.id
+                          ? "z-30 -translate-y-3 scale-105"
+                          : ""
+                      }`}
+                      style={{
+                        zIndex:
+                          hoveredId === entry.id
+                            ? 30
+                            : group.entries.length - i,
+                      }}
+                    >
+                      <button
+                        onClick={() => onOpen(entry)}
+                        aria-label={`Open ${entry.title}`}
+                        className="relative block w-full text-left"
+                      >
+                        {covers[entry.bookId] ? (
+                          <Image
+                            src={covers[entry.bookId] as string}
+                            alt=""
+                            width={96}
+                            height={144}
+                            className="aspect-[2/3] w-full rounded-md object-cover shadow-md group-hover:shadow-lg"
+                          />
+                        ) : (
+                          <div className="aspect-[2/3] w-full rounded-md bg-line shadow-md" />
+                        )}
+                        {entry.status === "dnf" && (
+                          <span className="absolute right-1 top-1 rounded bg-ink/80 px-1.5 py-0.5 text-[10px] text-surface">
+                            set down
+                          </span>
+                        )}
+                      </button>
+                      <p className="mt-1 truncate text-xs text-ink opacity-0 group-hover:opacity-100">
+                        {entry.title}
+                      </p>
+                      {entry.status === "finished" && entry.rating ? (
+                        <p className="text-xs text-gold opacity-0 group-hover:opacity-100">
+                          {"★".repeat(entry.rating)}
+                        </p>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+            <div className="h-1.5 w-full rounded-full bg-line" />
+          </div>
+        );
+      })}
     </div>
   );
 }
