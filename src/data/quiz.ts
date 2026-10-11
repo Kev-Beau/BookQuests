@@ -1,0 +1,280 @@
+// Quiz content. One data file, per docs/02-quiz-outline.md.
+// The jackets and questions live here and nowhere else.
+
+import type { GenreId } from "./classes";
+
+export const OPENING_NARRATION = [
+  "You find the library on a street you have walked a hundred times. The door has never been there before. It stands open, with warm light on the steps, and the building behind it is nothing like the size of the front. You go in.",
+  "From the front desk, a voice, unhurried, as if it has been expecting you. It slides a stack of books across the counter: answer quick and answer true. The library has a name for you.",
+];
+
+export const RATING_OPTIONS = [
+  { value: 1, label: "Not for me" },
+  { value: 2, label: "Maybe" },
+  { value: 3, label: "Likely" },
+  { value: 4, label: "Hand it over" },
+] as const;
+
+export interface ShelfBook {
+  id: string;
+  title: string;
+  author: string;
+  genre: GenreId;
+  jacket: string;
+}
+
+export const SHELF_BOOKS: ShelfBook[] = [
+  {
+    id: "winter-orchard",
+    title: "The Winter Orchard",
+    author: "A. M. Voss",
+    genre: "fantasy",
+    jacket:
+      "The empire's last dragon didn't die. It flew north, learned to garden, and the village that feeds it will not say why. The queen sends a disgraced cartographer to find out.",
+  },
+  {
+    id: "we-who-orbit",
+    title: "We Who Orbit",
+    author: "Ines Kovač",
+    genre: "scifi",
+    jacket:
+      "The generation ship Dunlin is four generations from anywhere, and its people keep the whole memory of Earth alive in one archive. Every child aboard grows up inside it. The oldest question in the archive is the simplest: what was worth leaving?",
+  },
+  {
+    id: "bone-harp",
+    title: "The Bone Harp",
+    author: "Sioned Reeve",
+    genre: "folklore",
+    jacket:
+      "In a village where the dead return for one day each year, a granddaughter borrows her grandmother to finish the song they started. The dead arrive with no questions. They leave with none, too.",
+  },
+  {
+    id: "eleven-guests",
+    title: "Eleven Guests",
+    author: "R. O. Blakely",
+    genre: "mystery",
+    jacket:
+      "A book collector is found dead in his locked study the night before the will reading. Eleven guests, eleven motives, and one set of marginalia that only the killer could have written.",
+  },
+  {
+    id: "four-oclock",
+    title: "The Four O'Clock",
+    author: "Dara Hale",
+    genre: "thriller",
+    jacket:
+      "The job is simple: carry the case across the city by four o'clock and open it for no one. At 2:15 the first tail picks her up. By 3:00, the case is ticking.",
+  },
+  {
+    id: "larch-house",
+    title: "Larch House",
+    author: "T. M. Graves",
+    genre: "horror",
+    jacket:
+      "The caretaker's instructions are short: keep the upstairs door shut, keep the lights humming. The humming stopped on the third night.",
+  },
+  {
+    id: "orchard-vow",
+    title: "The Orchard Vow",
+    author: "Clover Nash",
+    genre: "romance",
+    jacket:
+      "She promised her grandmother an orchard wedding. The only available groom is the man who left her at the last one, and the trees bloom in six weeks.",
+  },
+  {
+    id: "soup-course",
+    title: "The Soup Course",
+    author: "Bea Lindqvist",
+    genre: "contemporary",
+    jacket:
+      "Three siblings come home to run their mother's restaurant through her last season. They disagree on everything except the soup.",
+  },
+  {
+    id: "catalog-small-hours",
+    title: "A Catalog of Small Hours",
+    author: "J. P. Maren",
+    genre: "literary",
+    jacket:
+      "A night-shift translator begins rendering her late father's letters, written in a language he never taught her. What she cannot translate is the year they stopped speaking.",
+  },
+  {
+    id: "caterinas-ledger",
+    title: "Caterina's Ledger",
+    author: "M. F. Sorrell",
+    genre: "history",
+    jacket:
+      "In 1364, a banker's daughter in Siena kept writing through plague, war, and her family's ruin. Read her ledger and the whole century comes with it.",
+  },
+  {
+    id: "slow-light",
+    title: "The Slow Light",
+    author: "Dr. Priya Anand",
+    genre: "science",
+    jacket:
+      "Octopuses taste with their arms, trees trade sugar underground, and your cells still remember being other animals. A tour of the senses evolution kept, lost, and is still trying.",
+  },
+  {
+    id: "long-way-round",
+    title: "The Long Way Round",
+    author: "Wren Okafor",
+    genre: "memoir",
+    jacket:
+      "At sixty-one she sold the shop, kept the dog, and walked the coast path end to end. This is what the sea said about all the years before.",
+  },
+  {
+    id: "small-levers",
+    title: "Small Levers",
+    author: "G. R. Pike",
+    genre: "self-improvement",
+    jacket:
+      "Change is not a willpower problem. It is a friction problem, and this book is about the ten places to push.",
+  },
+  {
+    id: "compound",
+    title: "Compound",
+    author: "R. E. Shaw",
+    genre: "money",
+    jacket:
+      "Money grows boring on purpose: automatic decisions, patient decades, and the one spreadsheet you will actually keep.",
+  },
+  {
+    id: "ordinary-days",
+    title: "Ordinary Days",
+    author: "Dr. L. Marsh",
+    genre: "health",
+    jacket:
+      "Sleep, steps, dinner at the table. A physiologist argues that health is built in boring repetitions, with a twelve-week plan that assumes you have a job.",
+  },
+];
+
+export type TraitId =
+  | "planner"
+  | "mood"
+  | "binge"
+  | "savor"
+  | "character-first"
+  | "plot-first"
+  | "standalone"
+  | "series"
+  | "short-bias"
+  | "doorstop-bias";
+
+export const TRAIT_LABELS: Record<TraitId, string> = {
+  planner: "Planner",
+  mood: "Mood reader",
+  binge: "Binge reader",
+  savor: "Slow savorer",
+  "character-first": "Character-first",
+  "plot-first": "Plot-first",
+  standalone: "Standalone reader",
+  series: "Series devotee",
+  "short-bias": "Short-book bias",
+  "doorstop-bias": "Doorstop appetite",
+};
+
+export interface StyleOption {
+  label: string;
+  trait: TraitId | null;
+}
+
+export interface StyleQuestion {
+  id: string;
+  question: string;
+  context?: string;
+  options: StyleOption[];
+}
+
+export const STYLE_QUESTIONS: StyleQuestion[] = [
+  {
+    id: "s1",
+    question: "When you finish one book, how does the next one get chosen?",
+    options: [
+      {
+        label:
+          "It's already decided. I keep a stack, or a list, and I work through it in order.",
+        trait: "planner",
+      },
+      {
+        label:
+          "I wander until something calls to me, and I take whatever fits the day I'm having.",
+        trait: "mood",
+      },
+    ],
+  },
+  {
+    id: "s2",
+    question:
+      "A free Saturday opens up, with nothing on the calendar and one book going. How does the day go?",
+    options: [
+      {
+        label: "The book gets finished. Chores, calls, and sleep can wait.",
+        trait: "binge",
+      },
+      {
+        label:
+          "An hour by the window, then I drift to other things. A good book should last.",
+        trait: "savor",
+      },
+    ],
+  },
+  {
+    id: "s3",
+    question:
+      "Two four-star reviews sit in front of you. Which one sends you hunting for the book?",
+    options: [
+      {
+        label:
+          "\u201cAmazing characters. Deeply flawed people who felt completely real. I wasn't ready to leave them.\u201d",
+        trait: "character-first",
+      },
+      {
+        label:
+          "\u201cThe plot stayed with me for days. I kept thinking about that storyline a week later.\u201d",
+        trait: "plot-first",
+      },
+    ],
+  },
+  {
+    id: "s4",
+    question: "What does a good reading stretch look like?",
+    options: [
+      { label: "One book, one story, told all the way through.", trait: "standalone" },
+      { label: "The first of six. More waiting is the point.", trait: "series" },
+    ],
+  },
+  {
+    id: "s5",
+    question: "How long is the right book?",
+    context: "For reference, the average novel runs 300 to 400 pages.",
+    options: [
+      { label: "200 pages or fewer. A short one.", trait: "short-bias" },
+      { label: "250 to 450 pages. The usual.", trait: null },
+      { label: "500 pages or more. The long haul.", trait: "doorstop-bias" },
+      { label: "No preference. The story decides.", trait: null },
+    ],
+  },
+];
+
+// Intensity preference is not asked in the quiz. It is learned over time
+// from ratings and logged books, per the decision recorded in docs/02 and
+// docs/04. The per-family question wording lives in the docs if it is ever
+// needed for confirmation prompts.
+
+export type ReadingTrack = "starter" | "steady" | "deep-cut";
+
+export interface NamingOption {
+  label: string;
+}
+
+export const NAMING_OPTIONS: NamingOption[] = [
+  { label: "This would be my first, or close to it." },
+  { label: "A handful." },
+  { label: "A book or two most months." },
+  { label: "More than I could count without sitting down to do it." },
+];
+
+export const TRACK_BY_OPTION: ReadingTrack[] = [
+  "starter",
+  "starter",
+  "steady",
+  "deep-cut",
+];

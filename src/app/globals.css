@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f5efe2;
+  --surface: #fdfaf2;
+  --ink: #33291c;
+  --muted: #7a6c56;
+  --gold: #a97f2f;
+  --forest: #3d5748;
+  --line: #e3d8c2;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-gold: var(--gold);
+  --color-forest: var(--forest);
+  --color-line: var(--line);
+  --font-display: var(--font-cormorant);
+  --font-body: var(--font-eb-garamond);
+}
+
+body {
+  background: var(--background);
+  color: var(--ink);
+  font-family: var(--font-body), Georgia, "Times New Roman", serif;
+}
+
+::selection {
+  background: #ead9b6;
+}
+
+.btn-primary {
+  border-radius: 9999px;
+  background: var(--forest);
+  color: var(--surface);
+  padding: 0.875rem 2.25rem;
+  font-family: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: background-color 150ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #33493d;
+}
+
+.btn-primary:disabled {
+  cursor: not-allowed;
+}

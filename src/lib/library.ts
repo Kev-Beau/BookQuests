@@ -1,0 +1,115 @@
+// Local book cache and log entries, per docs/04. Books live in localStorage
+// until a real database arrives; the shape here is the shape the table will
+// take.
+
+import type { GenreId } from "@/data/classes";
+
+export interface BookRecord {
+  id: string; // google volume id, or manual-<timestamp>
+  title: string;
+  author: string;
+  pages: number;
+  coverUrl: string | null;
+  genre: GenreId; // decided at log time: auto-guess or the reader's pick
+  guessed: boolean; // true when the genre came from the auto-map
+  source: "google" | "manual";
+  // Raw catalog categories, kept so reader corrections can train the map.
+  categories?: string[];
+}
+
+export interface LogEntry {
+  id: string;
+  bookId: string;
+  title: string;
+  status: "finished" | "dnf";
+  rating?: number; // 1-5, finished only, never touches the ledger
+  pages: number;
+  genre: GenreId;
+  date: string;
+}
+
+const BOOKS_KEY = "bookquests.books.v1";
+const LOG_KEY = "bookquests.log.v1";
+
+export function loadBooks(): Record<string, BookRecord> {
+  try {
+    const raw = window.localStorage.getItem(BOOKS_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as Record<string, BookRecord>;
+  } catch {
+    return {};
+  }
+}
+
+export function saveBook(book: BookRecord): void {
+  try {
+    const books = loadBooks();
+    books[book.id] = book;
+    window.localStorage.setItem(BOOKS_KEY, JSON.stringify(books));
+  } catch {
+    // Storage refused; the session still works.
+  }
+}
+
+export function loadLog(): LogEntry[] {
+  try {
+    const raw = window.localStorage.getItem(LOG_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw) as LogEntry[];
+  } catch {
+    return [];
+  }
+}
+
+export function addLogEntry(entry: LogEntry): void {
+  try {
+    const log = loadLog();
+    log.unshift(entry);
+    window.localStorage.setItem(LOG_KEY, JSON.stringify(log.slice(0, 500)));
+  } catch {
+    // Storage refused; the session still works.
+  }
+}
+
+// The stack: books the reader wants to read. Lighter than a BookRecord,
+// because shelf (genre) and ratings are decided at log time, not wish time.
+export interface StackEntry {
+  id: string;
+  title: string;
+  author: string;
+  pages: number;
+  coverUrl: string | null;
+  addedAt: string;
+}
+
+const STACK_KEY = "bookquests.stack.v1";
+
+export function loadStack(): StackEntry[] {
+  try {
+    const raw = window.localStorage.getItem(STACK_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw) as StackEntry[];
+  } catch {
+    return [];
+  }
+}
+
+export function addToStack(entry: StackEntry): void {
+  try {
+    const stack = loadStack();
+    if (stack.some((e) => e.id === entry.id)) return;
+    stack.unshift(entry);
+    window.localStorage.setItem(STACK_KEY, JSON.stringify(stack.slice(0, 500)));
+  } catch {
+    // Storage refused; the session still works.
+  }
+}
+
+export function removeFromStack(id: string): void {
+  try {
+    const stack = loadStack().filter((e) => e.id !== id);
+    window.localStorage.setItem(STACK_KEY, JSON.stringify(stack));
+  } catch {
+    // Storage refused; the session still works.
+  }
+}
