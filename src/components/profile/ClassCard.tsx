@@ -65,7 +65,7 @@ export default function ClassCard({
             Level {level}
           </span>
         </div>
-        <p className="mt-3 text-center text-xs text-muted">
+        <p className="mt-3 text-center text-sm text-muted">
           {cls.leans.length > 0
             ? cls.leans.map((g) => GENRES[g].name).join(", ")
             : "Every shelf"}
