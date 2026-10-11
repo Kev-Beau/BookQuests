@@ -199,7 +199,11 @@ function FavoritePicker({
                 <button
                   key={entry.id}
                   onClick={() => toggle(entry.bookId)}
-                  className={`relative rounded-md ${chosen >= 0 ? "ring-2 ring-gold" : ""}`}
+                  className={`relative rounded-md ${
+                    chosen >= 0
+                      ? "ring-2 ring-gold ring-offset-2 ring-offset-surface"
+                      : ""
+                  }`}
                 >
                   {cover ? (
                     <Image

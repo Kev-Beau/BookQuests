@@ -58,6 +58,7 @@ export interface ClassDef {
   id: FamilyId;
   name: string;
   readsFor: string;
+  description: string;
   cardCopy: string;
   leans: GenreId[];
 }
@@ -67,6 +68,7 @@ export const CLASSES: Record<FamilyId, ClassDef> = {
     id: "dreamer",
     name: "Dreamer",
     readsFor: "other worlds",
+    description: "A reader who explores fantasy and science fiction.",
     cardCopy:
       "You crave worlds with their own weather, their own laws, and their own maps. You see the door, and you open it.",
     leans: ["fantasy", "scifi", "folklore"],
@@ -75,6 +77,7 @@ export const CLASSES: Record<FamilyId, ClassDef> = {
     id: "sleuth",
     name: "Sleuth",
     readsFor: "the grip",
+    description: "A reader who chases mystery, thriller, and horror.",
     cardCopy:
       "You need to know who did it, who's coming, and what's waiting at the end of the hall.",
     leans: ["mystery", "thriller", "horror"],
@@ -83,6 +86,8 @@ export const CLASSES: Record<FamilyId, ClassDef> = {
     id: "heartweaver",
     name: "Heartweaver",
     readsFor: "people",
+    description:
+      "A reader who follows romance, contemporary, and literary stories.",
     cardCopy:
       "You read for people. What they want, what it costs to get it, and who they'll turn into if they get what they want.",
     leans: ["romance", "contemporary", "literary"],
@@ -91,6 +96,7 @@ export const CLASSES: Record<FamilyId, ClassDef> = {
     id: "sage",
     name: "Sage",
     readsFor: "understanding",
+    description: "A reader who learns from history, science, and memoir.",
     cardCopy:
       "The world we live in is deeper and more interesting than any fictional universe could ever be. How we got here is the real story, and you want to read it all.",
     leans: ["history", "science", "memoir"],
@@ -99,6 +105,8 @@ export const CLASSES: Record<FamilyId, ClassDef> = {
     id: "cultivator",
     name: "Cultivator",
     readsFor: "change",
+    description:
+      "A reader who works on themselves through self-improvement, money, and health books.",
     cardCopy:
       "You read to become the best version of yourself. Money, habits, health, and work. You are the only one living this story, so how do you make it the best book on the shelf?",
     leans: ["self-improvement", "money", "health"],
@@ -107,6 +115,7 @@ export const CLASSES: Record<FamilyId, ClassDef> = {
     id: "wayfarer",
     name: "Wayfarer",
     readsFor: "variety",
+    description: "A reader who wanders every shelf and every subject.",
     cardCopy:
       "You read wide. A mystery this week, a history the next. No single shelf holds you, and none has to. The library is one room from where you stand.",
     leans: [],

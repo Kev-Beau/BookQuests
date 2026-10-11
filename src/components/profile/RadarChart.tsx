@@ -86,7 +86,17 @@ export default function RadarChart({
       />
       {AXES.map((axis, i) => {
         const [x, y] = point(i, combined[axis] ?? 0);
-        return <circle key={axis} cx={x} cy={y} r={3} fill="var(--gold)" />;
+        return (
+          <circle
+            key={axis}
+            cx={x}
+            cy={y}
+            r={3.5}
+            fill="var(--gold)"
+            stroke="var(--surface)"
+            strokeWidth={1.5}
+          />
+        );
       })}
 
       {AXES.map((axis, i) => {
