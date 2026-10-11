@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import {
   CLASSES,
   FAMILY_TINTS,
@@ -20,9 +21,11 @@ import RadarChart from "./RadarChart";
 export default function ClassCard({
   result,
   player = null,
+  favorites = [],
 }: {
   result: QuizResult;
   player?: PlayerState | null;
+  favorites?: Array<{ title: string; author: string; coverUrl: string | null }>;
 }) {
   const cls = CLASSES[player?.classId ?? result.classId];
   const quizScores = familyScores(player?.quizRatings ?? result.ratings ?? {});
@@ -77,6 +80,39 @@ export default function ClassCard({
                 {TRAIT_LABELS[trait]}
               </span>
             ))}
+          </div>
+        )}
+
+        {favorites.length > 0 && (
+          <div className="mt-4">
+            <p className="text-center text-[11px] uppercase tracking-wide text-muted">
+              Favorites
+            </p>
+            <div className="mt-2 flex justify-center -space-x-3">
+              {favorites.map((favorite) =>
+                favorite.coverUrl ? (
+                  <Image
+                    key={favorite.title}
+                    src={favorite.coverUrl}
+                    alt={`${favorite.title} by ${favorite.author}`}
+                    title={`${favorite.title} by ${favorite.author}`}
+                    width={44}
+                    height={66}
+                    className="h-16 w-11 rounded-sm border border-line object-cover shadow-sm"
+                  />
+                ) : (
+                  <div
+                    key={favorite.title}
+                    title={`${favorite.title} by ${favorite.author}`}
+                    className="flex h-16 w-11 items-center justify-center rounded-sm border border-line bg-background p-0.5 shadow-sm"
+                  >
+                    <span className="text-center text-[8px] leading-tight text-muted">
+                      {favorite.title}
+                    </span>
+                  </div>
+                )
+              )}
+            </div>
           </div>
         )}
 

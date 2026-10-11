@@ -109,6 +109,27 @@ export function removeLogEntry(id: string): LogEntry | null {
   }
 }
 
+// The reader's chosen favorite books, by book id, in the order chosen.
+const FAVORITES_KEY = "bookquests.favorites.v1";
+
+export function loadFavorites(): string[] {
+  try {
+    const raw = window.localStorage.getItem(FAVORITES_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw) as string[];
+  } catch {
+    return [];
+  }
+}
+
+export function saveFavorites(ids: string[]): void {
+  try {
+    window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids.slice(0, 5)));
+  } catch {
+    // Storage refused; the session still works.
+  }
+}
+
 // The stack: books the reader wants to read. Lighter than a BookRecord,
 // because shelf (genre) and ratings are decided at log time, not wish time.
 export interface StackEntry {
