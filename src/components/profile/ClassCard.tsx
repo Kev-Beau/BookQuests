@@ -85,7 +85,7 @@ export default function ClassCard({
           </div>
         )}
 
-        <div className="mt-5 flex justify-center gap-2">
+        <div className="mt-5 grid grid-cols-5 gap-2">
           {[0, 1, 2, 3, 4].map((i) => {
             const favorite = favorites[i];
             const slot = favorite ? (
@@ -94,16 +94,16 @@ export default function ClassCard({
                   src={favorite.coverUrl}
                   alt={`${favorite.title} by ${favorite.author}`}
                   title={`${favorite.title} by ${favorite.author}`}
-                  width={44}
-                  height={66}
-                  className="h-16 w-11 rounded-sm border border-line object-cover shadow-sm"
+                  width={100}
+                  height={150}
+                  className="aspect-[2/3] w-full rounded-sm border border-line object-cover shadow-sm"
                 />
               ) : (
                 <span
                   title={`${favorite.title} by ${favorite.author}`}
-                  className="flex h-16 w-11 items-center justify-center rounded-sm border border-line bg-background p-0.5"
+                  className="flex aspect-[2/3] w-full items-center justify-center rounded-sm border border-line bg-background p-1"
                 >
-                  <span className="text-center text-[8px] leading-tight text-muted">
+                  <span className="text-center text-[9px] leading-tight text-muted">
                     {favorite.title}
                   </span>
                 </span>
@@ -111,7 +111,7 @@ export default function ClassCard({
             ) : (
               <span
                 aria-hidden
-                className="flex h-16 w-11 items-center justify-center rounded-sm border border-dashed border-muted/40 text-lg text-muted/50"
+                className="flex aspect-[2/3] w-full items-center justify-center rounded-sm border border-dashed border-muted/40 text-xl text-muted/50"
               >
                 +
               </span>
