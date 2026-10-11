@@ -65,13 +65,27 @@ export default function ClassCard({
             Level {level}
           </span>
         </div>
+        <p className="mt-3 text-center text-muted">Reads for {cls.readsFor}.</p>
         <p className="mt-1 text-center text-gold">
           {player?.lean ?? result.lean
             ? `With a ${GENRES[(player?.lean ?? result.lean) as GenreId].name} lean.`
             : "No lean yet. The drift will decide."}
         </p>
 
-        <div className="mt-4 flex justify-center gap-2">
+        {result.traits.length > 0 && (
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {result.traits.map((trait) => (
+              <span
+                key={trait}
+                className="rounded-full border border-line px-3 py-1 text-sm text-ink"
+              >
+                {TRAIT_LABELS[trait]}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-5 flex justify-center gap-2">
           {[0, 1, 2].map((i) => {
             const favorite = favorites[i];
             const slot = favorite ? (
@@ -116,23 +130,6 @@ export default function ClassCard({
             );
           })}
         </div>
-
-        {result.traits.length > 0 && (
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {result.traits.map((trait) => (
-              <span
-                key={trait}
-                className="rounded-full border border-line px-3 py-1 text-sm text-ink"
-              >
-                {TRAIT_LABELS[trait]}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <blockquote className="mt-5 border-l-2 border-gold/40 pl-4 text-left text-base italic leading-7 text-muted">
-          {cls.cardCopy}
-        </blockquote>
 
         <Divider />
 
