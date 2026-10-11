@@ -86,7 +86,7 @@ export default function ClassCard({
         )}
 
         <div className="mt-5 flex justify-center gap-2">
-          {[0, 1, 2].map((i) => {
+          {[0, 1, 2, 3, 4].map((i) => {
             const favorite = favorites[i];
             const slot = favorite ? (
               favorite.coverUrl ? (

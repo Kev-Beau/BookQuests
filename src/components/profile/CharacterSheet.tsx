@@ -24,7 +24,7 @@ import {
 import type { QuizResult } from "@/lib/scoring";
 
 const STORAGE_KEY = QUIZ_RESULT_KEY;
-const FAVORITE_MAX = 3;
+const FAVORITE_MAX = 5;
 
 export default function CharacterSheet() {
   const [result, setResult] = useState<QuizResult | null>(null);
