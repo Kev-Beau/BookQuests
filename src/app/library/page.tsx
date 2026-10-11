@@ -252,6 +252,11 @@ function ReadShelf({
   covers: Record<string, string | null>;
   onOpen: (entry: LogEntry) => void;
 }) {
+  const [sort, setSort] = useState<"recent" | "rating" | "genre" | "length">(
+    "recent"
+  );
+  const ROW_SIZE = 6;
+
   if (read.length === 0) {
     return (
       <div className="mt-10 rounded-2xl border border-dashed border-line p-8 text-center">
@@ -268,50 +273,80 @@ function ReadShelf({
     );
   }
 
+  const list = [...read];
+  if (sort === "rating") {
+    list.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+  } else if (sort === "genre") {
+    list.sort((a, b) => GENRES[a.genre].name.localeCompare(GENRES[b.genre].name));
+  } else if (sort === "length") {
+    list.sort((a, b) => b.pages - a.pages);
+  }
+
+  const rows: LogEntry[][] = [];
+  for (let i = 0; i < list.length; i += ROW_SIZE) {
+    rows.push(list.slice(i, i + ROW_SIZE));
+  }
+
   return (
     <div className="mt-6">
-      <p className="mb-3 text-xs text-muted">
-        Hover a book to pull it from the shelf. Tap to open.
-      </p>
-      <div className="flex flex-wrap pt-2">
-        {read.map((entry) => (
-          <div
-            key={entry.id}
-            className="group relative -mr-14 w-24 transition-transform duration-200 hover:z-30 hover:-translate-y-3 hover:scale-105"
-          >
-            <button
-              onClick={() => onOpen(entry)}
-              aria-label={`Open ${entry.title}`}
-              className="relative block w-full text-left"
-            >
-              {covers[entry.bookId] ? (
-                <Image
-                  src={covers[entry.bookId] as string}
-                  alt=""
-                  width={96}
-                  height={144}
-                  className="aspect-[2/3] w-full rounded-md object-cover shadow-md group-hover:shadow-lg"
-                />
-              ) : (
-                <div className="aspect-[2/3] w-full rounded-md bg-line shadow-md" />
-              )}
-              {entry.status === "dnf" && (
-                <span className="absolute left-1 top-1 rounded bg-ink/80 px-1.5 py-0.5 text-[10px] text-surface">
-                  set down
-                </span>
-              )}
-            </button>
-            <p className="mt-1 truncate text-xs text-ink opacity-0 group-hover:opacity-100">
-              {entry.title}
-            </p>
-            {entry.status === "finished" && entry.rating ? (
-              <p className="text-xs text-gold opacity-0 group-hover:opacity-100">
-                {"★".repeat(entry.rating)}
-              </p>
-            ) : null}
-          </div>
-        ))}
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="text-xs text-muted">
+          Hover a book to pull it from the shelf. Tap to open.
+        </p>
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value as typeof sort)}
+          aria-label="Sort shelf"
+          className="shrink-0 rounded-lg border border-line bg-surface px-2 py-1 text-xs text-ink outline-none focus:border-gold"
+        >
+          <option value="recent">Recently read</option>
+          <option value="rating">Rating</option>
+          <option value="genre">Genre</option>
+          <option value="length">Length</option>
+        </select>
       </div>
+
+      {rows.map((row, rowIdx) => (
+        <div key={rowIdx} className={`flex ${rowIdx > 0 ? "mt-6" : ""}`}>
+          {row.map((entry) => (
+            <div
+              key={entry.id}
+              className="group relative -mr-12 w-24 transition-transform duration-200 hover:z-30 hover:-translate-y-3 hover:scale-105"
+            >
+              <button
+                onClick={() => onOpen(entry)}
+                aria-label={`Open ${entry.title}`}
+                className="relative block w-full text-left"
+              >
+                {covers[entry.bookId] ? (
+                  <Image
+                    src={covers[entry.bookId] as string}
+                    alt=""
+                    width={96}
+                    height={144}
+                    className="aspect-[2/3] w-full rounded-md object-cover shadow-md group-hover:shadow-lg"
+                  />
+                ) : (
+                  <div className="aspect-[2/3] w-full rounded-md bg-line shadow-md" />
+                )}
+                {entry.status === "dnf" && (
+                  <span className="absolute left-1 top-1 rounded bg-ink/80 px-1.5 py-0.5 text-[10px] text-surface">
+                    set down
+                  </span>
+                )}
+              </button>
+              <p className="mt-1 truncate text-xs text-ink opacity-0 group-hover:opacity-100">
+                {entry.title}
+              </p>
+              {entry.status === "finished" && entry.rating ? (
+                <p className="text-xs text-gold opacity-0 group-hover:opacity-100">
+                  {"★".repeat(entry.rating)}
+                </p>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
