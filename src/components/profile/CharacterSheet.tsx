@@ -96,6 +96,7 @@ export default function CharacterSheet() {
       <ClassCard
         result={result}
         player={player}
+        onFavoritesClick={() => setFavPickerOpen(true)}
         favorites={favIds
           .map((id) => books[id])
           .filter((b) => b !== undefined)
@@ -107,12 +108,6 @@ export default function CharacterSheet() {
       </div>
 
       <div className="mt-8 flex flex-col items-center gap-3">
-        <button
-          onClick={() => setFavPickerOpen(true)}
-          className="text-muted underline-offset-4 hover:underline"
-        >
-          Choose favorites
-        </button>
         <Link href="/library" className="text-muted underline-offset-4 hover:underline">
           Your library
         </Link>

@@ -22,10 +22,12 @@ export default function ClassCard({
   result,
   player = null,
   favorites = [],
+  onFavoritesClick,
 }: {
   result: QuizResult;
   player?: PlayerState | null;
   favorites?: Array<{ title: string; author: string; coverUrl: string | null }>;
+  onFavoritesClick?: () => void;
 }) {
   const cls = CLASSES[player?.classId ?? result.classId];
   const quizScores = familyScores(player?.quizRatings ?? result.ratings ?? {});
@@ -63,12 +65,57 @@ export default function ClassCard({
             Level {level}
           </span>
         </div>
-        <p className="mt-3 text-center text-muted">Reads for {cls.readsFor}.</p>
         <p className="mt-1 text-center text-gold">
           {player?.lean ?? result.lean
             ? `With a ${GENRES[(player?.lean ?? result.lean) as GenreId].name} lean.`
             : "No lean yet. The drift will decide."}
         </p>
+
+        <div className="mt-4 flex justify-center gap-2">
+          {[0, 1, 2].map((i) => {
+            const favorite = favorites[i];
+            const slot = favorite ? (
+              favorite.coverUrl ? (
+                <Image
+                  src={favorite.coverUrl}
+                  alt={`${favorite.title} by ${favorite.author}`}
+                  title={`${favorite.title} by ${favorite.author}`}
+                  width={44}
+                  height={66}
+                  className="h-16 w-11 rounded-sm border border-line object-cover shadow-sm"
+                />
+              ) : (
+                <span
+                  title={`${favorite.title} by ${favorite.author}`}
+                  className="flex h-16 w-11 items-center justify-center rounded-sm border border-line bg-background p-0.5"
+                >
+                  <span className="text-center text-[8px] leading-tight text-muted">
+                    {favorite.title}
+                  </span>
+                </span>
+              )
+            ) : (
+              <span
+                aria-hidden
+                className="flex h-16 w-11 items-center justify-center rounded-sm border border-dashed border-muted/40 text-lg text-muted/50"
+              >
+                +
+              </span>
+            );
+            return onFavoritesClick ? (
+              <button
+                key={i}
+                onClick={onFavoritesClick}
+                aria-label="Choose your favorite books"
+                className="transition-transform hover:-translate-y-0.5"
+              >
+                {slot}
+              </button>
+            ) : (
+              <div key={i}>{slot}</div>
+            );
+          })}
+        </div>
 
         {result.traits.length > 0 && (
           <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -80,39 +127,6 @@ export default function ClassCard({
                 {TRAIT_LABELS[trait]}
               </span>
             ))}
-          </div>
-        )}
-
-        {favorites.length > 0 && (
-          <div className="mt-4">
-            <p className="text-center text-[11px] uppercase tracking-wide text-muted">
-              Favorites
-            </p>
-            <div className="mt-2 flex justify-center -space-x-3">
-              {favorites.map((favorite) =>
-                favorite.coverUrl ? (
-                  <Image
-                    key={favorite.title}
-                    src={favorite.coverUrl}
-                    alt={`${favorite.title} by ${favorite.author}`}
-                    title={`${favorite.title} by ${favorite.author}`}
-                    width={44}
-                    height={66}
-                    className="h-16 w-11 rounded-sm border border-line object-cover shadow-sm"
-                  />
-                ) : (
-                  <div
-                    key={favorite.title}
-                    title={`${favorite.title} by ${favorite.author}`}
-                    className="flex h-16 w-11 items-center justify-center rounded-sm border border-line bg-background p-0.5 shadow-sm"
-                  >
-                    <span className="text-center text-[8px] leading-tight text-muted">
-                      {favorite.title}
-                    </span>
-                  </div>
-                )
-              )}
-            </div>
           </div>
         )}
 
