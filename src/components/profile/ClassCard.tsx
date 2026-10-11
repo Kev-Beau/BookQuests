@@ -65,7 +65,11 @@ export default function ClassCard({
             Level {level}
           </span>
         </div>
-        <p className="mt-3 text-center text-muted">{cls.description}</p>
+        <p className="mt-3 text-center text-xs text-muted">
+          {cls.leans.length > 0
+            ? cls.leans.map((g) => GENRES[g].name).join(", ")
+            : "Every shelf"}
+        </p>
         <p className="mt-1 text-center text-gold">
           {player?.lean ?? result.lean
             ? `With a ${GENRES[(player?.lean ?? result.lean) as GenreId].name} lean.`
