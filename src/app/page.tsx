@@ -5,6 +5,7 @@ import Link from "next/link";
 import EnterButton from "@/components/landing/EnterButton";
 import Lobby from "@/components/home/Lobby";
 import { QUIZ_RESULT_KEY } from "@/lib/player";
+import { FAMILY_TINTS } from "@/data/classes";
 
 function Door() {
   return (
@@ -14,7 +15,7 @@ function Door() {
           Bookquests
         </p>
         <h1 className="mt-4 font-display text-4xl font-semibold leading-tight text-ink">
-          Every reader has a class. Come find yours.
+          Every reader has a type, come find yours!
         </h1>
         <p className="mt-4 text-lg leading-8 text-muted">
           Bookquests is a reading tracker that treats your taste like a
@@ -23,24 +24,27 @@ function Door() {
         </p>
       </div>
 
-      <div className="mt-8 space-y-3">
-        <Feature title="The naming quiz">
-          About three minutes, and no account needed. The library watches
-          which shelves pull at you, then names you a class to grow from.
+      <div className="mt-8 space-y-5">
+        <Feature
+          tint={FAMILY_TINTS.dreamer}
+          title="Reading personality quiz"
+        >
+          About three minutes, and no account needed. Six classes, one of
+          them yours.
         </Feature>
-        <Feature title="Ranks that follow your reading">
-          Log finishes, set-downs, and reading sessions. Earn experience,
-          climb ranks in each genre, and watch your card drift as your
-          taste does.
+        <Feature tint={FAMILY_TINTS.sage} title="Level up as you read">
+          Log books and sessions to earn experience, ranks, and progress
+          across every genre.
         </Feature>
-        <Feature title="The front desk">
-          Tell it what you're in the mood for, including how dark and how
-          long, and it picks a book from a curated shelf, with its reasons
-          shown.
+        <Feature
+          tint={FAMILY_TINTS.heartweaver}
+          title="Curated suggestions"
+        >
+          Based on your personality. Tell the front desk your mood, and it
+          picks from curated shelves.
         </Feature>
-        <Feature title="Your library, on every device">
-          Create a free account and your card, stack, and history follow
-          you anywhere you sign in.
+        <Feature tint={FAMILY_TINTS.cultivator} title="Your library on every device">
+          Create a free account and your shelves follow you anywhere.
         </Feature>
       </div>
 
@@ -58,16 +62,25 @@ function Door() {
 }
 
 function Feature({
+  tint,
   title,
   children,
 }: {
+  tint: string;
   title: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-4 text-left">
-      <h2 className="font-display text-lg font-semibold text-ink">{title}</h2>
-      <p className="mt-1 text-sm leading-6 text-muted">{children}</p>
+    <div className="flex items-start gap-3">
+      <span
+        aria-hidden
+        className="mt-1.5 h-3.5 w-3.5 shrink-0 rounded-full border border-line"
+        style={{ backgroundColor: tint }}
+      />
+      <div>
+        <h2 className="font-semibold text-ink">{title}</h2>
+        <p className="mt-0.5 text-sm leading-6 text-muted">{children}</p>
+      </div>
     </div>
   );
 }
