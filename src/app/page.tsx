@@ -26,8 +26,7 @@ function Door() {
 
       <div className="mt-8 space-y-7 text-center">
         <Feature tint={FAMILY_TINTS.dreamer} title="Reading personality quiz">
-          About three minutes, and no account needed. Six classes, one of
-          them yours.
+          3 minutes and no account needed!
         </Feature>
         <Feature tint={FAMILY_TINTS.sage} title="Level up as you read">
           Log books and sessions to earn experience, ranks, and progress
@@ -73,7 +72,7 @@ function Feature({
       <p className="mt-0.5 text-sm leading-6 text-muted">{children}</p>
       <div
         aria-hidden
-        className="mx-auto mt-3 h-0.5 w-12 rounded-full"
+        className="mx-auto mt-3 h-0.5 w-20 rounded-full"
         style={{ backgroundColor: tint }}
       />
     </div>
