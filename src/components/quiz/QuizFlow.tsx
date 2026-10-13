@@ -7,21 +7,52 @@ import {
   GENRES,
   type GenreId,
 } from "@/data/classes";
+import { POOL } from "@/data/pool";
 import {
   NAMING_OPTIONS,
   OPENING_NARRATION,
+  QUIZ_JACKET_OVERRIDES,
+  QUIZ_SHELF_POOL_IDS,
   RATING_OPTIONS,
   SHELF_BOOKS,
   STYLE_QUESTIONS,
   TRACK_BY_OPTION,
   TRAIT_LABELS,
 } from "@/data/quiz";
+import { cleanJacket } from "@/lib/jackets";
 import { scoreQuiz, type QuizResult } from "@/lib/scoring";
 import { cloudConfigured } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/cloud";
 
 const STORAGE_KEY = "bookquests.quiz.v1";
-const TOTAL_ANSWERS = SHELF_BOOKS.length + STYLE_QUESTIONS.length + 1;
+
+// Real books from the pool, one per shelf, titles hidden: their catalog
+// descriptions measure premise appeal without brand bias. Fictional
+// jackets stand in when a description is missing.
+interface QuizShelf {
+  id: string;
+  genre: GenreId;
+  jacket: string;
+}
+
+const QUIZ_SHELVES: QuizShelf[] = Object.entries(QUIZ_SHELF_POOL_IDS).map(
+  ([genre, poolId]) => {
+    const poolBook = POOL.find((b) => b.id === poolId);
+    const fallback = SHELF_BOOKS.find((b) => b.genre === genre)!;
+    const override = QUIZ_JACKET_OVERRIDES[genre as GenreId];
+    const jacket =
+      override ??
+      (poolBook?.description ? cleanJacket(poolBook.description) : null) ??
+      fallback.jacket;
+    return {
+      id: poolBook?.id ?? fallback.id,
+      genre: genre as GenreId,
+      jacket,
+    };
+  }
+);
+
+const TOTAL_ANSWERS = QUIZ_SHELVES.length + STYLE_QUESTIONS.length + 1;
 
 type Phase = "opening" | "shelves" | "styles" | "naming" | "result";
 
@@ -54,7 +85,7 @@ export default function QuizFlow() {
   const progress = Math.min(100, Math.round((answered / TOTAL_ANSWERS) * 100));
 
   function start() {
-    setOrder(shuffle(SHELF_BOOKS.map((b) => b.id)));
+    setOrder(shuffle(QUIZ_SHELVES.map((b) => b.id)));
     setPhase("shelves");
   }
 
@@ -87,7 +118,7 @@ export default function QuizFlow() {
   }
 
   function rate(value: number) {
-    const book = SHELF_BOOKS.find((b) => b.id === order[shelfIndex]);
+    const book = QUIZ_SHELVES.find((b) => b.id === order[shelfIndex]);
     if (!book) return;
     setRatings({ ...ratings, [book.genre]: value });
     if (shelfIndex < order.length - 1) {
@@ -166,7 +197,7 @@ export default function QuizFlow() {
 
       {phase === "shelves" && order.length > 0 && (
         <ShelfScreen
-          book={SHELF_BOOKS.find((b) => b.id === order[shelfIndex])!}
+          book={QUIZ_SHELVES.find((b) => b.id === order[shelfIndex])!}
           index={shelfIndex}
           total={order.length}
           canGoBack={shelfIndex > 0}
@@ -228,7 +259,7 @@ function ShelfScreen({
   onRate,
   onBack,
 }: {
-  book: (typeof SHELF_BOOKS)[number];
+  book: QuizShelf;
   index: number;
   total: number;
   canGoBack: boolean;
@@ -239,10 +270,6 @@ function ShelfScreen({
     <div className="flex flex-col">
       <Kicker>The shelves · {index + 1} of {total}</Kicker>
       {canGoBack && <BackButton onClick={onBack} />}
-      <h2 className="font-display text-4xl font-semibold leading-tight text-ink">
-        {book.title}
-      </h2>
-      <p className="mt-2 text-lg italic text-muted">by {book.author}</p>
       <p className="mt-6 text-lg leading-8 text-ink">{book.jacket}</p>
       <p className="mt-8 mb-3 text-sm uppercase tracking-wide text-muted">
         How likely are you to pull this off the shelf?

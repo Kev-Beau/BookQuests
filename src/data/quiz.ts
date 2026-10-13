@@ -3,6 +3,64 @@
 
 import type { GenreId } from "./classes";
 
+// The quiz jackets are real books from the pool, titles hidden: their
+// catalog descriptions measure premise appeal without brand bias. One
+// book per shelf; the fictional SHELF_BOOKS remain as fallback jackets
+// when a catalog description is missing.
+export const QUIZ_SHELF_POOL_IDS: Record<GenreId, string> = {
+  fantasy: "pool-uprooted",
+  scifi: "pool-klara",
+  folklore: "pool-circe",
+  mystery: "pool-still-life",
+  thriller: "pool-silent-patient",
+  horror: "pool-mexican-gothic",
+  romance: "pool-beach-read",
+  contemporary: "pool-eleanor",
+  literary: "pool-remains-day",
+  history: "pool-1177",
+  science: "pool-entangled-life",
+  memoir: "pool-born-crime",
+  "self-improvement": "pool-four-thousand-weeks",
+  money: "pool-psych-money",
+  health: "pool-breath",
+};
+
+// Hand-written jackets for the quiz's real books: the real premise with
+// the marketing stripped. These win over auto-cleaned catalog copy, and
+// they are the surface to tweak when a description reads wrong.
+export const QUIZ_JACKET_OVERRIDES: Partial<Record<GenreId, string>> = {
+  fantasy:
+    "A village girl is taken by the wizard known as the Dragon, who claims one daughter every ten years in exchange for the valley's safety. She has magic of her own, and it is nothing like his.",
+  scifi:
+    "Klara is an Artificial Friend, a solar-powered companion who studies customers from a store window. When a girl finally chooses her, Klara discovers the world outside is stranger than the one behind glass.",
+  folklore:
+    "A daughter of the sun god, Circe has none of her father's power until her witchcraft exiles her to a lonely island. Centuries of solitude sharpen her gift, and the most famous myths of Greece walk through her door.",
+  mystery:
+    "A beloved poet is found dead in the woods of a small Quebec village, and Chief Inspector Armand Gamache suspects it was no accident. His investigation uncovers the secrets a friendly town keeps buried.",
+  thriller:
+    "A famous painter shoots her husband and never speaks another word. The psychotherapist obsessed with her silence is sure he can crack it, and his own story is more tangled than he admits.",
+  horror:
+    "A glamorous socialite is sent to check on her newly married cousin at a decaying mansion in the Mexican countryside. The family is strange, the house is stranger, and something in the walls is listening.",
+  romance:
+    "A romance writer who no longer believes in love and a literary writer stuck in a rut end up in neighboring beach houses for the summer. They dare each other to swap genres, and the deal turns personal.",
+  contemporary:
+    "Eleanor's life is rigidly fine: the same lunch, the same vodka, the same weekly phone call with Mummy. When an ordinary kindness cracks her routine open, two lonely people begin to heal each other.",
+  literary:
+    "Stevens, the perfect butler of Darlington Hall, takes his first holiday in decades and looks back on a life spent in loyal service. His memories force a question about what his dignity actually cost him.",
+  history:
+    "In 1177 B.C., raiders known as the Sea Peoples invaded Egypt, and soon nearly every great civilization of the Bronze Age had collapsed. An archaeologist's fresh look at how complex societies fall apart.",
+  science:
+    "Fungi are the great connectors of the living world, trading nutrients underground and shaping the fate of forests. A journey into their strange intelligence, and what they could teach us about minds and medicine.",
+  memoir:
+    "Trevor Noah was born to a Black mother and a white father at a time when their union was a crime in South Africa. A memoir of an unruly childhood under apartheid, told with jokes that carry real weight.",
+  "self-improvement":
+    "The average human life lasts about four thousand weeks, and productivity culture promises to squeeze more from every one. A case for giving up on control and choosing what actually matters.",
+  money:
+    "Doing well with money has less to do with what you know than how you behave. Short stories about the strange ways people think about wealth, greed, and happiness.",
+  health:
+    "Humans have lost the ability to breathe correctly, and it is quietly shaping our health. A journalist's investigation of the science of breathing and the simple practices that repair it.",
+};
+
 export const OPENING_NARRATION = [
   "You stumble into a vast and unexplored library — somewhere in here sits your next favorite book.",
   "At the front desk, the librarian slides a stack of books across the counter. Rate each book according to its appeal to you, and the library will find your true personality.",

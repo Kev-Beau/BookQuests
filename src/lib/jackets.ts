@@ -1,0 +1,47 @@
+// Catalog jacket copy arrives wrapped in marketing: award banners,
+// celebrity blurbs, bestseller claims, "now available" notes. The quiz
+// wants the story underneath. cleanJacket strips the noise and keeps
+// concrete narrative sentences, trimmed to quiz length.
+
+const NOISE =
+  /bestseller|bestselling|winner of|award|prize|new york times|sunday times|author of|now available|now in paperback|originally published/i;
+
+function tidy(text: string): string {
+  return text
+    .replace(/\*+/g, " ")
+    .replace(/•/g, ". ")
+    .replace(/\s\.\s\.\s\./g, " ... ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function cleanJacket(description: string, maxChars = 280): string {
+  const text = tidy(description);
+  // Split into rough sentences, keeping fragments together around
+  // ellipses and quote marks.
+  const sentences = text.split(/(?<=[.!?])\s+(?=[^"])/);
+  const kept: string[] = [];
+  let length = 0;
+  for (const sentence of sentences) {
+    const trimmed = sentence.trim();
+    if (!trimmed) continue;
+    // Drop marketing noise: banners, award lines, attributed blurbs.
+    if (NOISE.test(trimmed)) continue;
+    // Drop sentences that lead with or carry attributed quote fragments.
+    if (/^["“”'—]/.test(trimmed)) continue;
+    if (/["“”'].{1,60}—\s*[A-Z]/.test(trimmed)) continue;
+    if (/\((?:starred )?review\)/i.test(trimmed)) continue;
+    // Drop all-caps banners.
+    if (trimmed.replace(/[^A-Za-z]/g, "").length > 4 && trimmed === trimmed.toUpperCase())
+      continue;
+    kept.push(trimmed);
+    length += trimmed.length;
+    if (length > maxChars) break;
+  }
+  const result = kept.join(" ");
+  if (result.length < 60) {
+    // The cleaner starved the jacket; fall back to a trimmed original.
+    return text.slice(0, maxChars).trim() + (text.length > maxChars ? "..." : "");
+  }
+  return result;
+}
