@@ -4,8 +4,8 @@
 import type { GenreId } from "./classes";
 
 export const OPENING_NARRATION = [
-  "You stumble into a vast and unexplored library. Warm light, endless shelves, and stories stacked to the ceiling — somewhere in here sits your next favorite book.",
-  "At the front desk, the librarian slides a stack of books across the counter. Rate each one as you go. Answer quick or answer true — the library has a name for you.",
+  "You stumble into a vast and unexplored library — somewhere in here sits your next favorite book.",
+  "At the front desk, the librarian slides a stack of books across the counter. Rate each book according to its appeal to you, and the library will find your true personality.",
 ];
 
 export const RATING_OPTIONS = [
