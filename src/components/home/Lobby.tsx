@@ -13,6 +13,8 @@ import {
 import { ensurePlayer, savePlayer, type PlayerState } from "@/lib/player";
 import { levelFromXp, xpForLevel } from "@/lib/xp";
 import { loadBooks, loadLog } from "@/lib/library";
+import { cloudConfigured, supabase } from "@/lib/supabase";
+import { getCurrentUser, getLastSync, syncNow } from "@/lib/cloud";
 import {
   addSession,
   loadProgressMode,
@@ -32,6 +34,9 @@ export default function Lobby() {
   const [reading, setReading] = useState<ReadingEntry[]>([]);
   const [pageInputs, setPageInputs] = useState<Record<string, string>>({});
   const [progressMode, setProgressMode] = useState<ProgressMode>("pages");
+  const [authEmail, setAuthEmail] = useState<string | null>(null);
+  const [lastSync, setLastSync] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     evaluateQuests();
@@ -50,7 +55,25 @@ export default function Lobby() {
           coverUrl: books[e.bookId]?.coverUrl ?? null,
         }))
     );
+    if (cloudConfigured) {
+      getCurrentUser().then((user) => {
+        setAuthEmail(user?.email ?? null);
+        setLastSync(getLastSync());
+      });
+    }
   }, []);
+
+  async function handleSyncNow() {
+    setSyncing(true);
+    await syncNow();
+    setLastSync(getLastSync());
+    setSyncing(false);
+  }
+
+  async function handleSignOut() {
+    if (supabase) await supabase.auth.signOut();
+    window.location.href = "/";
+  }
 
   function logPages(entry: ReadingEntry) {
     const raw = pageInputs[entry.id];
@@ -244,6 +267,55 @@ export default function Lobby() {
               );
             })}
           </div>
+        </section>
+      )}
+
+      {cloudConfigured && (
+        <section className="mt-8 rounded-2xl border border-line bg-surface p-4">
+          <h2 className="font-display text-xl font-semibold text-ink">
+            Account
+          </h2>
+          {authEmail ? (
+            <div className="mt-2">
+              <p className="text-sm text-muted">Signed in as {authEmail}</p>
+              {lastSync && (
+                <p className="mt-1 text-xs text-muted">
+                  Last synced{" "}
+                  {new Date(lastSync).toLocaleString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </p>
+              )}
+              <div className="mt-3 flex items-center gap-3">
+                <button
+                  onClick={handleSyncNow}
+                  disabled={syncing}
+                  className="rounded-full border border-line px-3 py-1.5 text-xs text-ink hover:border-gold disabled:opacity-50"
+                >
+                  {syncing ? "Syncing..." : "Sync now"}
+                </button>
+                <button
+                  onClick={handleSignOut}
+                  className="text-xs text-muted underline-offset-4 hover:underline"
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-2">
+              <p className="text-sm leading-6 text-muted">
+                Your shelves live on this device. An account keeps them on
+                every device you sign in from.
+              </p>
+              <Link href="/auth" className="btn-primary mt-3 inline-block">
+                Sign in
+              </Link>
+            </div>
+          )}
         </section>
       )}
 
