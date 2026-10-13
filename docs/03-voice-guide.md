@@ -16,7 +16,7 @@ No AI-isms. Everything else in this guide exists to serve that rule. The banned 
 6. Endings stop when the thought is done. No bow, no button, no wink.
 7. Second person, always. "You," never "users."
 8. Contractions on. "You'll" reads more naturally than "you will."
-9. Exclamation budget: one per screen, usually zero.
+9. Punctuation follows intent. Periods are the default, but a line that would be said with energy can end in an exclamation point or a question mark. Keep them rare; keep them honest.
 10. Sentence case everywhere except class names and rank titles.
 
 Labels, buttons, and stat tags are exempt from rule 1. "Hand it over" can be a button. It cannot be a paragraph.

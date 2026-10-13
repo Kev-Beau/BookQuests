@@ -24,11 +24,8 @@ function Door() {
         </p>
       </div>
 
-      <div className="mt-8 space-y-5">
-        <Feature
-          tint={FAMILY_TINTS.dreamer}
-          title="Reading personality quiz"
-        >
+      <div className="mt-8 space-y-7 text-center">
+        <Feature tint={FAMILY_TINTS.dreamer} title="Reading personality quiz">
           About three minutes, and no account needed. Six classes, one of
           them yours.
         </Feature>
@@ -36,14 +33,14 @@ function Door() {
           Log books and sessions to earn experience, ranks, and progress
           across every genre.
         </Feature>
-        <Feature
-          tint={FAMILY_TINTS.heartweaver}
-          title="Curated suggestions"
-        >
+        <Feature tint={FAMILY_TINTS.heartweaver} title="Curated suggestions">
           Based on your personality. Tell the front desk your mood, and it
           picks from curated shelves.
         </Feature>
-        <Feature tint={FAMILY_TINTS.cultivator} title="Your library on every device">
+        <Feature
+          tint={FAMILY_TINTS.cultivator}
+          title="Your library on every device"
+        >
           Create a free account and your shelves follow you anywhere.
         </Feature>
       </div>
@@ -71,16 +68,14 @@ function Feature({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start gap-3">
-      <span
+    <div>
+      <h2 className="font-semibold text-ink">{title}</h2>
+      <p className="mt-0.5 text-sm leading-6 text-muted">{children}</p>
+      <div
         aria-hidden
-        className="mt-1.5 h-3.5 w-3.5 shrink-0 rounded-full border border-line"
+        className="mx-auto mt-3 h-0.5 w-12 rounded-full"
         style={{ backgroundColor: tint }}
       />
-      <div>
-        <h2 className="font-semibold text-ink">{title}</h2>
-        <p className="mt-0.5 text-sm leading-6 text-muted">{children}</p>
-      </div>
     </div>
   );
 }
