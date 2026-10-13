@@ -34,7 +34,9 @@ export default function Lobby() {
   const [reading, setReading] = useState<ReadingEntry[]>([]);
   const [pageInputs, setPageInputs] = useState<Record<string, string>>({});
   const [progressMode, setProgressMode] = useState<ProgressMode>("pages");
-  const [authEmail, setAuthEmail] = useState<string | null>(null);
+  const [authEmail, setAuthEmail] = useState<string | null | undefined>(
+    undefined
+  );
   const [lastSync, setLastSync] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
 
@@ -270,70 +272,40 @@ export default function Lobby() {
         </section>
       )}
 
-      {cloudConfigured && (
-        <section className="mt-8 rounded-2xl border border-line bg-surface p-4">
+      {cloudConfigured && authEmail === null && (
+        <section className="mt-8 rounded-2xl border border-gold/30 bg-surface p-4">
           <h2 className="font-display text-xl font-semibold text-ink">
-            Account
+            Save your progress
           </h2>
-          {authEmail ? (
-            <div className="mt-2">
-              <p className="text-sm text-muted">Signed in as {authEmail}</p>
-              {lastSync && (
-                <p className="mt-1 text-xs text-muted">
-                  Last synced{" "}
-                  {new Date(lastSync).toLocaleString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}
-                </p>
-              )}
-              <div className="mt-3 flex items-center gap-3">
-                <button
-                  onClick={handleSyncNow}
-                  disabled={syncing}
-                  className="rounded-full border border-line px-3 py-1.5 text-xs text-ink hover:border-gold disabled:opacity-50"
-                >
-                  {syncing ? "Syncing..." : "Sync now"}
-                </button>
-                <button
-                  onClick={handleSignOut}
-                  className="text-xs text-muted underline-offset-4 hover:underline"
-                >
-                  Sign out
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-2">
-              <p className="text-sm leading-6 text-muted">
-                Your shelves live on this device. An account keeps them on
-                every device you sign in from.
-              </p>
-              <Link href="/auth" className="btn-primary mt-3 inline-block">
-                Sign in
-              </Link>
-            </div>
-          )}
+          <p className="mt-1 text-sm leading-6 text-muted">
+            Your shelves live on this device right now. An account keeps
+            them on every device, unlocks the front desk's picks, and
+            turns on quests.
+          </p>
+          <Link href="/auth" className="btn-primary mt-3 inline-block">
+            Create an account
+          </Link>
         </section>
       )}
 
-      <section className="mt-8 rounded-2xl border border-gold/30 bg-surface p-4">
-        <h2 className="font-display text-xl font-semibold text-ink">
-          Looking for something?
-        </h2>
-        <p className="mt-1 text-sm leading-6 text-muted">
-          Tell the front desk what you're in the mood for, and it picks a
-          book for your stack.
-        </p>
-        <Link href="/ask" className="btn-primary mt-3 inline-block">
-          Ask the front desk
-        </Link>
-      </section>
+      {(!cloudConfigured || authEmail !== null) && (
+        <section className="mt-8 rounded-2xl border border-gold/30 bg-surface p-4">
+          <h2 className="font-display text-xl font-semibold text-ink">
+            Looking for something?
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-muted">
+            Tell the front desk what you're in the mood for, and it picks a
+            book for your stack.
+          </p>
+          <Link href="/ask" className="btn-primary mt-3 inline-block">
+            Ask the front desk
+          </Link>
+        </section>
+      )}
 
-      <section className="mt-8">
-        <h2 className="font-display text-xl font-semibold text-ink">Quests</h2>
+      {(!cloudConfigured || authEmail !== null) && (
+        <section className="mt-8">
+          <h2 className="font-display text-xl font-semibold text-ink">Quests</h2>
         <div className="mt-3 space-y-2.5">
           {[...board.dailies, board.weekly]
             .sort((a, b) => Number(a.done) - Number(b.done))
@@ -385,8 +357,10 @@ export default function Lobby() {
             ))}
         </div>
       </section>
+      )}
 
-      {board.earnedAchievements.length > 0 && (
+      {(!cloudConfigured || authEmail !== null) &&
+        board.earnedAchievements.length > 0 && (
         <section className="mt-8">
           <h2 className="font-display text-xl font-semibold text-ink">
             Achievements
@@ -403,7 +377,7 @@ export default function Lobby() {
             ))}
           </div>
         </section>
-      )}
+        )}
 
       {recent.length > 0 && (
         <section className="mt-8">

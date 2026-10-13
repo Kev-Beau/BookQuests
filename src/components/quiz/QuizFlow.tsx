@@ -17,6 +17,8 @@ import {
   TRAIT_LABELS,
 } from "@/data/quiz";
 import { scoreQuiz, type QuizResult } from "@/lib/scoring";
+import { cloudConfigured } from "@/lib/supabase";
+import { getCurrentUser } from "@/lib/cloud";
 
 const STORAGE_KEY = "bookquests.quiz.v1";
 const TOTAL_ANSWERS = SHELF_BOOKS.length + STYLE_QUESTIONS.length + 1;
@@ -45,6 +47,7 @@ export default function QuizFlow() {
   const [track, setTrack] = useState<QuizResult["track"] | null>(null);
   const [result, setResult] = useState<QuizResult | null>(null);
   const [saved, setSaved] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
 
   const answered =
     Object.keys(ratings).length + Object.keys(answers).length + (track !== null ? 1 : 0);
@@ -108,6 +111,9 @@ export default function QuizFlow() {
     const chosen = TRACK_BY_OPTION[option];
     setTrack(chosen);
     setResult(scoreQuiz({ ratings, answers, track: chosen }));
+    if (cloudConfigured) {
+      getCurrentUser().then((user) => setSignedOut(!user));
+    }
     setPhase("result");
   }
 
@@ -186,6 +192,7 @@ export default function QuizFlow() {
         <ResultScreen
           result={result}
           saved={saved}
+          signedOut={signedOut}
           onKeep={keepCard}
           onRetake={reset}
         />
@@ -316,11 +323,13 @@ function NamingScreen({
 function ResultScreen({
   result,
   saved,
+  signedOut,
   onKeep,
   onRetake,
 }: {
   result: QuizResult;
   saved: boolean;
+  signedOut: boolean;
   onKeep: () => void;
   onRetake: () => void;
 }) {
@@ -354,6 +363,18 @@ function ResultScreen({
       <blockquote className="mt-2 max-w-sm border-l-2 border-gold/40 pl-4 text-left text-lg italic leading-8 text-muted">
         {cls.cardCopy}
       </blockquote>
+
+      {signedOut && (
+        <div className="mt-2 w-full max-w-sm rounded-xl border border-gold/30 bg-surface p-4">
+          <p className="text-sm leading-6 text-muted">
+            Create an account to keep this card safe, unlock the front desk's
+            picks, and turn on quests.
+          </p>
+          <Link href="/auth" className="btn-primary mt-3 inline-block">
+            Save my card
+          </Link>
+        </div>
+      )}
       <div className="mt-6 flex flex-col items-center gap-3">
         {saved ? (
           <Link href="/profile" className="btn-primary">
