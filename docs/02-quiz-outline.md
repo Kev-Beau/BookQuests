@@ -11,7 +11,7 @@ Rough timing: the shelves run about three minutes, the front desk about a minute
 
 Shown before the first shelf screen, with a begin button. Updated for the locked world: you find the library, then enter it. Still awaiting your own voice pass.
 
-> You find the library on a street you have walked a hundred times. The door has never been there before. It stands open, with warm light on the steps, and the building behind it is nothing like the size of the front. You go in. From the front desk, a voice, unhurried, as if it has been expecting you. It slides a stack of books across the counter: answer quick and answer true. The library has a name for you.
+> You stumble into a vast and unexplored library. Warm light, endless shelves, and stories stacked to the ceiling — somewhere in here sits your next favorite book. At the front desk, the librarian slides a stack of books across the counter. Rate each one as you go. Answer quick or answer true — the library has a name for you.
 
 Kept unnamed on purpose. Naming Alexandria pins the app to real-world lore and invites pedants; a vast unnamed library carries the same weight with no baggage. Easy swap if you want it named.
 
