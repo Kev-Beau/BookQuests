@@ -104,7 +104,7 @@ export const SHELF_BOOKS: ShelfBook[] = [
     author: "Ines Kovač",
     genre: "scifi",
     jacket:
-      "The generation ship Dunlin is four generations from anywhere, and its people keep the whole memory of Earth alive in one archive. Every child aboard grows up inside it. The oldest question in the archive is the simplest: what was worth leaving?",
+      "The generation ship Dunlin is four generations from anywhere, and its people keep the whole memory of Earth alive in one archive. Every child aboard grows up inside it. Now a new question is spreading through the ship: where are we actually going?",
   },
   {
     id: "bone-harp",
@@ -112,7 +112,7 @@ export const SHELF_BOOKS: ShelfBook[] = [
     author: "Sioned Reeve",
     genre: "folklore",
     jacket:
-      "In a village where the dead return for one day each year, a granddaughter borrows her grandmother to finish the song they started. The dead arrive with no questions. They leave with none, too.",
+      "In a village where the dead return for one day each year, a granddaughter borrows her grandmother to finish the song they started. But the dead come with answers this time, and hers will change everything the village believes.",
   },
   {
     id: "eleven-guests",
@@ -128,7 +128,7 @@ export const SHELF_BOOKS: ShelfBook[] = [
     author: "Dara Hale",
     genre: "thriller",
     jacket:
-      "The job is simple: carry the case across the city by four o'clock and open it for no one. At 2:15 the first tail picks her up. By 3:00, the case is ticking.",
+      "The job is simple: carry the case across the city by four o'clock and open it for no one. At 2:15, the case starts beeping.",
   },
   {
     id: "larch-house",
@@ -160,7 +160,7 @@ export const SHELF_BOOKS: ShelfBook[] = [
     author: "J. P. Maren",
     genre: "literary",
     jacket:
-      "A night-shift translator begins rendering her late father's letters, written in a language he never taught her. What she cannot translate is the year they stopped speaking.",
+      "A night-shift translator begins rendering her late father's letters, written in a language he never taught her. The last letter changes everything she thought she knew about why he left.",
   },
   {
     id: "caterinas-ledger",
@@ -217,7 +217,7 @@ export const SHELF_BOOKS: ShelfBook[] = [
   { id: "hollow-crown", title: "The Hollow Crown", author: "E. R. Vael", genre: "fantasy",
     jacket: "The king is dead and the realm has six claimants, each armed with a fragment of a prophecy that may be a forgery. A spy must decide which lie to serve." },
   { id: "tidewater", title: "Tidewater", author: "N. Halloway", genre: "fantasy",
-    jacket: "On an island where the tide brings one letter per person per year, a lighthouse keeper receives a message addressed to someone who drowned fifty years ago." },
+    jacket: "On an island where the tide brings one letter per person per year, a lighthouse keeper finds a letter accusing the emperor of murder. She just stumbled on it, and now she has to decide what to do with it." },
   { id: "copper-sky", title: "Under a Copper Sky", author: "R. Okafor-Bello", genre: "scifi",
     jacket: "Mars is settled, but the terraforming is failing and the colony must decide: evacuate, or attempt a fix that has never been tried on this scale. A survival story about engineering and hope." },
   { id: "quiet-machines", title: "The Quiet Machines", author: "J. Ferro", genre: "scifi",
@@ -229,15 +229,15 @@ export const SHELF_BOOKS: ShelfBook[] = [
   { id: "last-train", title: "The Last Train to Chandler Street", author: "H. Mott", genre: "mystery",
     jacket: "A woman vanishes from a crowded train between two stations, with no stops in between. The detective assigned to the case has been suspended for a mistake he refuses to explain." },
   { id: "crooked-lane", title: "Crooked Lane", author: "S. Peng", genre: "mystery",
-    jacket: "A small-town bookshop owner finds a rare first edition in a dead donor's collection, inscribed to someone who should not exist. Proving who wrote the inscription means uncovering a crime." },
+    jacket: "A small-town bookshop owner finds a rare first edition in a dead donor's collection, inscribed to someone who was convicted of a crime they swore they didn't commit. Proving who really wrote the inscription means reopening a case the town closed long ago." },
   { id: "static", title: "Static", author: "R. Vane", genre: "thriller",
     jacket: "A 911 dispatcher receives a call from her own address while she is standing in her kitchen. The voice on the line is hers, and it is screaming." },
   { id: "cold-open", title: "Cold Open", author: "T. Marsh", genre: "thriller",
-    jacket: "A late-night comedy writer discovers that one of his old sketches predicted three separate news events, and someone is killing the people who noticed." },
+    jacket: "A late-night comedy writer discovers that one of his old sketches predicted three separate news events. His next sketch is about his daughter, and he has no idea what it just predicted." },
   { id: "house-on-hollow", title: "The House on Hollow Street", author: "C. Bishop", genre: "horror",
-    jacket: "Every house on Hollow Street has been in the same families for a hundred years, except one. The newcomers are friendly. They just never seem to leave, and their number never changes." },
+    jacket: "Every house on Hollow Street is owned by the same families, and has been for a hundred years. The newcomers just moved in from another town, and they aren't aware of the arrangement." },
   { id: "below", title: "Below", author: "A. Reyes", genre: "horror",
-    jacket: "A caving expedition breaks through into a passage that is not on any map and does not echo. The darkness down there is not empty. It is listening." },
+    jacket: "A caving expedition breaks through into a passage that is not on any map, but people have been there before. He hears them whisper through the crevices in the rock." },
   { id: "second-chance-cafe", title: "The Second Chance Café", author: "W. Tanaka", genre: "romance",
     jacket: "A pastry chef inherits a failing café from the grandmother who disowned her, along with the grandmother's business rival as a business partner. Neither can afford to sell." },
   { id: "salt-and-citrus", title: "Salt and Citrus", author: "D. Marín", genre: "romance",
