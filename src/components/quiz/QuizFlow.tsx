@@ -19,7 +19,8 @@ import {
   TRAIT_LABELS,
 } from "@/data/quiz";
 import { cleanJacket } from "@/lib/jackets";
-import { scoreQuiz, type QuizResult } from "@/lib/scoring";
+import { scoreQuiz, familyScores, type QuizResult } from "@/lib/scoring";
+import RadarChart from "@/components/profile/RadarChart";
 import { cloudConfigured } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/cloud";
 
@@ -445,6 +446,18 @@ function ResultScreen({
           ? `With a ${GENRES[result.lean].name} lean.`
           : "No lean yet. Log books and one will show."}
       </p>
+
+      <div className="mt-3">
+        <RadarChart
+          quiz={result.familyScores}
+          combined={result.familyScores}
+          size={190}
+        />
+        <p className="mt-1 text-center text-xs leading-5 text-muted">
+          This web grows with every book you read and rate.
+        </p>
+      </div>
+
       {result.traits.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2">
           {result.traits.map((trait) => (
