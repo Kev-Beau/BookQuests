@@ -6,6 +6,7 @@
 
 import {
   CLASSES,
+  FAMILY_ORDER,
   GENRES,
   type FamilyId,
   type GenreId,
@@ -136,6 +137,19 @@ export function describeEvent(event: PlayerEvent): string {
 // class-evolution check and by the profile's radar chart.
 export function combinedAffinities(state: PlayerState): Record<FamilyId, number> {
   const scores = familyScores(state.quizRatings);
+  for (const genre of Object.keys(GENRES) as GenreId[]) {
+    const books = state.booksByGenre[genre] ?? 0;
+    scores[GENRES[genre].family] += books * BOOK_AFFINITY_WEIGHT;
+  }
+  return scores;
+}
+
+// The earned web: book votes only, no quiz seeds. A fresh account shows
+// an empty radar that fills as real books are logged.
+export function bookAffinities(state: PlayerState): Record<FamilyId, number> {
+  const scores = Object.fromEntries(
+    FAMILY_ORDER.map((f) => [f, 0])
+  ) as Record<FamilyId, number>;
   for (const genre of Object.keys(GENRES) as GenreId[]) {
     const books = state.booksByGenre[genre] ?? 0;
     scores[GENRES[genre].family] += books * BOOK_AFFINITY_WEIGHT;

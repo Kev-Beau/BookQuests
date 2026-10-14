@@ -10,7 +10,7 @@ import {
   type GenreId,
 } from "@/data/classes";
 import { TRAIT_LABELS } from "@/data/quiz";
-import { combinedAffinities, type PlayerState } from "@/lib/player";
+import { bookAffinities, type PlayerState } from "@/lib/player";
 import { familyScores, type QuizResult } from "@/lib/scoring";
 import { levelFromXp, rankFor, xpForLevel, type RankStanding } from "@/lib/xp";
 import RadarChart from "./RadarChart";
@@ -31,7 +31,9 @@ export default function ClassCard({
 }) {
   const cls = CLASSES[player?.classId ?? result.classId];
   const quizScores = familyScores(player?.quizRatings ?? result.ratings ?? {});
-  const combined = player ? combinedAffinities(player) : quizScores;
+  // The gold web is earned: finished books only. The dashed overlay
+  // behind the toggle shows the shape the naming answers drew.
+  const combined = player ? bookAffinities(player) : quizScores;
   const hasDrifted = (Object.keys(combined) as Array<keyof typeof combined>).some(
     (f) => Math.abs((combined[f] ?? 0) - (quizScores[f] ?? 0)) > 0
   );
@@ -147,7 +149,7 @@ export default function ClassCard({
           />
         </div>
         <p className="mt-1 text-center text-xs leading-5 text-muted">
-          Your reading shape, from naming answers and finished books.
+          Your web grows with every book you finish.
         </p>
         {player && hasDrifted && (
           <p className="mt-1 text-center">

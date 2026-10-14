@@ -26,6 +26,36 @@ import { getCurrentUser } from "@/lib/cloud";
 
 const STORAGE_KEY = "bookquests.quiz.v1";
 
+const FICTION_GENRES: GenreId[] = [
+  "fantasy",
+  "scifi",
+  "folklore",
+  "mystery",
+  "thriller",
+  "horror",
+  "romance",
+  "contemporary",
+  "literary",
+];
+const NONFICTION_GENRES: GenreId[] = [
+  "history",
+  "science",
+  "memoir",
+  "self-improvement",
+  "money",
+  "health",
+];
+
+type Focus = "fiction" | "nonfiction" | "both";
+
+function genresForFocus(focus: Focus): GenreId[] {
+  return focus === "fiction"
+    ? FICTION_GENRES
+    : focus === "nonfiction"
+      ? NONFICTION_GENRES
+      : [...FICTION_GENRES, ...NONFICTION_GENRES];
+}
+
 // Real books from the pool, one per shelf, titles hidden: their catalog
 // descriptions measure premise appeal without brand bias. Fictional
 // jackets stand in when a description is missing.
@@ -54,7 +84,7 @@ const QUIZ_SHELVES: QuizShelf[] = Object.entries(QUIZ_SHELF_POOL_IDS).map(
 
 const TOTAL_ANSWERS = QUIZ_SHELVES.length + STYLE_QUESTIONS.length + 1;
 
-type Phase = "opening" | "shelves" | "styles" | "naming" | "result";
+type Phase = "opening" | "focus" | "shelves" | "styles" | "naming" | "result";
 
 function shuffle<T>(items: T[]): T[] {
   const copy = [...items];
@@ -81,10 +111,19 @@ export default function QuizFlow() {
 
   const answered =
     Object.keys(ratings).length + Object.keys(answers).length + (track !== null ? 1 : 0);
-  const progress = Math.min(100, Math.round((answered / TOTAL_ANSWERS) * 100));
+  const totalAnswers = (order.length || QUIZ_SHELVES.length) + STYLE_QUESTIONS.length + 1;
+  const progress = Math.min(100, Math.round((answered / totalAnswers) * 100));
 
   function start() {
-    setOrder(shuffle(QUIZ_SHELVES.map((b) => b.id)));
+    setPhase("focus");
+  }
+
+  function beginShelves(focus: Focus) {
+    const shelves = QUIZ_SHELVES.filter((s) =>
+      genresForFocus(focus).includes(s.genre)
+    );
+    setOrder(shuffle(shelves.map((s) => s.id)));
+    setShelfIndex(0);
     setPhase("shelves");
   }
 
@@ -188,6 +227,36 @@ export default function QuizFlow() {
           <Link href="/" className="text-muted underline-offset-4 hover:underline">
             Back to the door
           </Link>
+        </div>
+      )}
+
+      {phase === "focus" && (
+        <div className="mt-8">
+          <p className="mb-4 text-lg leading-8 text-muted">
+            First, so the shelves know which books to show you:
+          </p>
+          <div className="flex flex-col gap-3">
+            <button onClick={() => beginShelves("fiction")} className={optionClasses}>
+              <span className="font-semibold">Fiction</span>
+              <span className="block text-sm text-muted">
+                Stories first: fantasy, mystery, romance, and worlds that
+                don't exist.
+              </span>
+            </button>
+            <button onClick={() => beginShelves("nonfiction")} className={optionClasses}>
+              <span className="font-semibold">Nonfiction</span>
+              <span className="block text-sm text-muted">
+                True shelves: history, science, memoir, and books about real
+                life.
+              </span>
+            </button>
+            <button onClick={() => beginShelves("both")} className={optionClasses}>
+              <span className="font-semibold">Both</span>
+              <span className="block text-sm text-muted">
+                I roam. Show me everything.
+              </span>
+            </button>
+          </div>
         </div>
       )}
 

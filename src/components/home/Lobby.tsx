@@ -15,6 +15,7 @@ import { levelFromXp, xpForLevel } from "@/lib/xp";
 import { loadBooks, loadLog } from "@/lib/library";
 import { cloudConfigured, supabase } from "@/lib/supabase";
 import { getCurrentUser, getLastSync, syncNow } from "@/lib/cloud";
+import Onboarding, { hasSeenOnboarding } from "@/components/home/Onboarding";
 import {
   addSession,
   loadProgressMode,
@@ -39,6 +40,7 @@ export default function Lobby() {
   );
   const [lastSync, setLastSync] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [showTour, setShowTour] = useState(false);
 
   useEffect(() => {
     evaluateQuests();
@@ -61,6 +63,7 @@ export default function Lobby() {
       getCurrentUser().then((user) => {
         setAuthEmail(user?.email ?? null);
         setLastSync(getLastSync());
+        if (user && !hasSeenOnboarding()) setShowTour(true);
       });
     }
   }, []);
@@ -432,6 +435,7 @@ export default function Lobby() {
         </div>
       </section>
 
+      {showTour && <Onboarding onDone={() => setShowTour(false)} />}
       <TabBar />
     </main>
   );

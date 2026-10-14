@@ -7,8 +7,6 @@ import { cloudConfigured, supabase } from "@/lib/supabase";
 import { syncOnLogin } from "@/lib/cloud";
 import { QUIZ_RESULT_KEY } from "@/lib/player";
 
-const GENDERS = ["Female", "Male", "Non-binary", "Prefer not to say"];
-
 export default function AuthPage() {
   return (
     <Suspense
@@ -32,7 +30,6 @@ function AuthForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [gender, setGender] = useState("Prefer not to say");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -72,7 +69,7 @@ function AuthForm() {
         email,
         password,
         options: {
-          data: { display_name: displayName, gender },
+          data: { display_name: displayName },
         },
       });
       if (error) {
@@ -206,28 +203,6 @@ function AuthForm() {
         />
       </div>
 
-      <div className="mt-5">
-        <label className="mb-2 block text-sm font-semibold uppercase tracking-wide text-muted">
-          Gender
-        </label>
-        <div className="grid grid-cols-2 gap-2">
-          {GENDERS.map((g) => (
-            <button
-              key={g}
-              type="button"
-              onClick={() => setGender(g)}
-              className={`rounded-xl border px-3 py-2.5 text-sm text-ink transition-colors ${
-                gender === g
-                  ? "border-gold bg-surface font-semibold"
-                  : "border-line bg-surface"
-              }`}
-            >
-              {g}
-            </button>
-          ))}
-        </div>
-      </div>
-
       <div className="mt-6">
         <p className="mb-2 text-center text-[11px] uppercase tracking-wide text-muted">
           Your card so far
@@ -243,7 +218,7 @@ function AuthForm() {
             </p>
           )}
           <p className="mt-1 text-sm text-muted">
-            {displayName || "Your display name"} · {gender}
+            {displayName || "Your display name"}
           </p>
           <p className="mt-2 text-xs leading-5 text-muted">
             Finish the quiz inside and this card fills with your class,
