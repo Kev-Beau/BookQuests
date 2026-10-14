@@ -182,7 +182,7 @@ function FavoritePicker({
           </button>
         </div>
         <p className="mt-1 text-sm text-muted">
-          Pick up to three finished books for your card. {draft.length} of{" "}
+          Pick up to five finished books for your card. {draft.length} of{" "}
           {FAVORITE_MAX} chosen.
         </p>
 
