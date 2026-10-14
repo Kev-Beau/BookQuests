@@ -19,6 +19,7 @@ export type GenreId =
   | "romance"
   | "contemporary"
   | "literary"
+  | "historical"
   | "history"
   | "science"
   | "memoir"
@@ -42,6 +43,7 @@ export const GENRES: Record<GenreId, GenreDef> = {
   romance: { id: "romance", name: "Romance", family: "heartweaver" },
   contemporary: { id: "contemporary", name: "Contemporary", family: "heartweaver" },
   literary: { id: "literary", name: "Literary", family: "heartweaver" },
+  historical: { id: "historical", name: "Historical fiction", family: "heartweaver" },
   history: { id: "history", name: "History", family: "sage" },
   science: { id: "science", name: "Science", family: "sage" },
   memoir: { id: "memoir", name: "Biography & memoir", family: "sage" },
@@ -85,7 +87,7 @@ export const CLASSES: Record<FamilyId, ClassDef> = {
     readsFor: "people",
     cardCopy:
       "You read for people. What they want, what it costs to get it, and who they'll turn into if they get what they want.",
-    leans: ["romance", "contemporary", "literary"],
+    leans: ["romance", "contemporary", "literary", "historical"],
   },
   sage: {
     id: "sage",
