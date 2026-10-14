@@ -4,7 +4,16 @@
 // concrete narrative sentences, trimmed to quiz length.
 
 const NOISE =
-  /bestseller|bestselling|winner of|award|prize|new york times|sunday times|author of|now available|now in paperback|originally published/i;
+  /bestseller|bestselling|winner of|award|prize|new york times|sunday times|author of|now available|now in paperback|originally published|anniversary edition|introduction by|afterword by|foreword by/i;
+
+// More than half the letters uppercase = edition banner or award
+// listing, even when celebrity names break the streak.
+function isBanner(sentence: string): boolean {
+  const letters = sentence.replace(/[^A-Za-z]/g, "");
+  if (letters.length < 8) return false;
+  const upper = letters.replace(/[^A-Z]/g, "").length;
+  return upper / letters.length > 0.7;
+}
 
 function tidy(text: string): string {
   return text
@@ -15,7 +24,7 @@ function tidy(text: string): string {
     .trim();
 }
 
-export function cleanJacket(description: string, maxChars = 280): string {
+export function cleanJacket(description: string, maxChars = 200): string {
   const text = tidy(description);
   // Split into rough sentences, keeping fragments together around
   // ellipses and quote marks.
@@ -31,9 +40,8 @@ export function cleanJacket(description: string, maxChars = 280): string {
     if (/^["“”'—]/.test(trimmed)) continue;
     if (/["“”'].{1,60}—\s*[A-Z]/.test(trimmed)) continue;
     if (/\((?:starred )?review\)/i.test(trimmed)) continue;
-    // Drop all-caps banners.
-    if (trimmed.replace(/[^A-Za-z]/g, "").length > 4 && trimmed === trimmed.toUpperCase())
-      continue;
+    // Drop edition banners and all-caps noise.
+    if (isBanner(trimmed)) continue;
     kept.push(trimmed);
     length += trimmed.length;
     if (length > maxChars) break;
