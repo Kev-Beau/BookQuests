@@ -6,12 +6,16 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   username text unique,
   display_name text,
+  gender text,
   class_id text,
   lean text,
   xp integer not null default 0,
   favorites jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now()
 );
+
+-- Incremental migration: gender field for profiles.
+alter table public.profiles add column if not exists gender text;
 
 -- The full local-first working state (player, log, stack, reading,
 -- sessions, quests, books cache), one row per reader. Private.

@@ -77,7 +77,6 @@ export default function QuizFlow() {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [track, setTrack] = useState<QuizResult["track"] | null>(null);
   const [result, setResult] = useState<QuizResult | null>(null);
-  const [saved, setSaved] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
 
   const answered =
@@ -98,7 +97,6 @@ export default function QuizFlow() {
     setAnswers({});
     setTrack(null);
     setResult(null);
-    setSaved(false);
   }
 
   function back() {
@@ -141,22 +139,20 @@ export default function QuizFlow() {
   function chooseTrack(option: number) {
     const chosen = TRACK_BY_OPTION[option];
     setTrack(chosen);
-    setResult(scoreQuiz({ ratings, answers, track: chosen }));
+    // The result saves itself immediately: losing a finished quiz to a
+    // closed tab or an unfinished signup is the worst outcome the flow
+    // can have.
+    const quizResult = scoreQuiz({ ratings, answers, track: chosen });
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(quizResult));
+    } catch {
+      // Private browsing: the result still shows for this session.
+    }
+    setResult(quizResult);
     if (cloudConfigured) {
       getCurrentUser().then((user) => setSignedOut(!user));
     }
     setPhase("result");
-  }
-
-  function keepCard() {
-    if (!result) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(result));
-      setSaved(true);
-    } catch {
-      // Private browsing modes can refuse storage. The card still shows.
-      setSaved(true);
-    }
   }
 
   const showBar = phase !== "opening" && phase !== "result";
@@ -222,9 +218,7 @@ export default function QuizFlow() {
       {phase === "result" && result && (
         <ResultScreen
           result={result}
-          saved={saved}
           signedOut={signedOut}
-          onKeep={keepCard}
           onRetake={reset}
         />
       )}
@@ -349,15 +343,11 @@ function NamingScreen({
 
 function ResultScreen({
   result,
-  saved,
   signedOut,
-  onKeep,
   onRetake,
 }: {
   result: QuizResult;
-  saved: boolean;
   signedOut: boolean;
-  onKeep: () => void;
   onRetake: () => void;
 }) {
   const cls = CLASSES[result.classId];
@@ -397,21 +387,15 @@ function ResultScreen({
             Create an account to keep this card safe, unlock the front desk's
             picks, and turn on quests.
           </p>
-          <Link href="/auth" className="btn-primary mt-3 inline-block">
+          <Link href="/auth?mode=signup" className="btn-primary mt-3 inline-block">
             Save my card
           </Link>
         </div>
       )}
       <div className="mt-6 flex flex-col items-center gap-3">
-        {saved ? (
-          <Link href="/profile" className="btn-primary">
-            Open your character sheet
-          </Link>
-        ) : (
-          <button onClick={onKeep} className="btn-primary">
-            Keep this card
-          </button>
-        )}
+        <Link href="/profile" className="btn-primary">
+          Open your character sheet
+        </Link>
         <button
           onClick={onRetake}
           className="text-muted underline-offset-4 hover:underline"

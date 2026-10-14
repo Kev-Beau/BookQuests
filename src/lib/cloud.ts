@@ -59,8 +59,15 @@ export async function getCurrentUser() {
 async function upsertProfile(userId: string): Promise<void> {
   if (!supabase) return;
   const player = ensurePlayer();
+  const { data: userData } = await supabase.auth.getUser();
+  const meta = (userData?.user?.user_metadata ?? {}) as {
+    display_name?: string;
+    gender?: string;
+  };
   await supabase.from("profiles").upsert({
     id: userId,
+    display_name: meta.display_name ?? null,
+    gender: meta.gender ?? null,
     class_id: player.classId,
     lean: player.lean,
     xp: player.xp,
