@@ -28,36 +28,39 @@ export const QUIZ_SHELF_POOL_IDS: Record<GenreId, string> = {
 // Hand-written jackets for the quiz's real books: the real premise with
 // the marketing stripped. These win over auto-cleaned catalog copy, and
 // they are the surface to tweak when a description reads wrong.
-export const QUIZ_JACKET_OVERRIDES: Partial<Record<GenreId, string>> = {
-  fantasy:
+// Hand-written jackets for specific pool books: the real premise with the
+// marketing stripped. Keyed by pool book id; these win over auto-cleaned
+// catalog copy.
+export const QUIZ_JACKET_OVERRIDES: Partial<Record<string, string>> = {
+  "pool-uprooted":
     "A village girl is taken by the wizard known as the Dragon, who claims one daughter every ten years in exchange for the valley's safety. She has magic of her own, and it is nothing like his.",
-  scifi:
+  "pool-klara":
     "Klara is an Artificial Friend, a solar-powered companion who studies customers from a store window. When a girl finally chooses her, Klara discovers the world outside is stranger than the one behind glass.",
-  folklore:
+  "pool-circe":
     "A daughter of the sun god, Circe has none of her father's power until her witchcraft exiles her to a lonely island. Centuries of solitude sharpen her gift, and the most famous myths of Greece walk through her door.",
-  mystery:
+  "pool-still-life":
     "A beloved poet is found dead in the woods of a small Quebec village, and Chief Inspector Armand Gamache suspects it was no accident. His investigation uncovers the secrets a friendly town keeps buried.",
-  thriller:
+  "pool-silent-patient":
     "A famous painter shoots her husband and never speaks another word. The psychotherapist obsessed with her silence is sure he can crack it, and his own story is more tangled than he admits.",
-  horror:
+  "pool-mexican-gothic":
     "A glamorous socialite is sent to check on her newly married cousin at a decaying mansion in the Mexican countryside. The family is strange, the house is stranger, and something in the walls is listening.",
-  romance:
+  "pool-beach-read":
     "A romance writer who no longer believes in love and a literary writer stuck in a rut end up in neighboring beach houses for the summer. They dare each other to swap genres, and the deal turns personal.",
-  contemporary:
+  "pool-eleanor":
     "Eleanor's life is rigidly fine: the same lunch, the same vodka, the same weekly phone call with Mummy. When an ordinary kindness cracks her routine open, two lonely people begin to heal each other.",
-  literary:
+  "pool-remains-day":
     "Stevens, the perfect butler of Darlington Hall, takes his first holiday in decades and looks back on a life spent in loyal service. His memories force a question about what his dignity actually cost him.",
-  history:
+  "pool-1177":
     "In 1177 B.C., raiders known as the Sea Peoples invaded Egypt, and soon nearly every great civilization of the Bronze Age had collapsed. An archaeologist's fresh look at how complex societies fall apart.",
-  science:
+  "pool-entangled-life":
     "Fungi are the great connectors of the living world, trading nutrients underground and shaping the fate of forests. A journey into their strange intelligence, and what they could teach us about minds and medicine.",
-  memoir:
+  "pool-born-crime":
     "Trevor Noah was born to a Black mother and a white father at a time when their union was a crime in South Africa. A memoir of an unruly childhood under apartheid, told with jokes that carry real weight.",
-  "self-improvement":
+  "pool-four-thousand-weeks":
     "The average human life lasts about four thousand weeks, and productivity culture promises to squeeze more from every one. A case for giving up on control and choosing what actually matters.",
-  money:
+  "pool-psych-money":
     "Doing well with money has less to do with what you know than how you behave. Short stories about the strange ways people think about wealth, greed, and happiness.",
-  health:
+  "pool-breath":
     "Humans have lost the ability to breathe correctly, and it is quietly shaping our health. A journalist's investigation of the science of breathing and the simple practices that repair it.",
 };
 

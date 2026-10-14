@@ -12,9 +12,7 @@ import {
   NAMING_OPTIONS,
   OPENING_NARRATION,
   QUIZ_JACKET_OVERRIDES,
-  QUIZ_SHELF_POOL_IDS,
   RATING_OPTIONS,
-  SHELF_BOOKS,
   STYLE_QUESTIONS,
   TRACK_BY_OPTION,
   TRAIT_LABELS,
@@ -25,6 +23,8 @@ import { cloudConfigured } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/cloud";
 
 const STORAGE_KEY = "bookquests.quiz.v1";
+const QUIZ_QUESTIONS = 15;
+const TOTAL_ANSWERS = QUIZ_QUESTIONS + STYLE_QUESTIONS.length + 1;
 
 const FICTION_GENRES: GenreId[] = [
   "fantasy",
@@ -56,33 +56,44 @@ function genresForFocus(focus: Focus): GenreId[] {
       : [...FICTION_GENRES, ...NONFICTION_GENRES];
 }
 
-// Real books from the pool, one per shelf, titles hidden: their catalog
-// descriptions measure premise appeal without brand bias. Fictional
-// jackets stand in when a description is missing.
+// Real books from the pool, dealt fifteen at a time: round-robin across
+// the chosen shelves so every genre gets representation, random picks
+// within each genre so one so-so jacket never dooms a shelf. Titles
+// hidden: catalog descriptions measure premise appeal without brand
+// bias. Hand-written overrides and fictional fallbacks apply.
 interface QuizShelf {
   id: string;
   genre: GenreId;
   jacket: string;
 }
 
-const QUIZ_SHELVES: QuizShelf[] = Object.entries(QUIZ_SHELF_POOL_IDS).map(
-  ([genre, poolId]) => {
-    const poolBook = POOL.find((b) => b.id === poolId);
-    const fallback = SHELF_BOOKS.find((b) => b.genre === genre)!;
-    const override = QUIZ_JACKET_OVERRIDES[genre as GenreId];
-    const jacket =
-      override ??
-      (poolBook?.description ? cleanJacket(poolBook.description) : null) ??
-      fallback.jacket;
-    return {
-      id: poolBook?.id ?? fallback.id,
-      genre: genre as GenreId,
-      jacket,
-    };
+function dealQuizShelves(focus: Focus): QuizShelf[] {
+  const genreOrder = shuffle(genresForFocus(focus));
+  const buckets = genreOrder.map((genre) => ({
+    genre,
+    books: shuffle(POOL.filter((b) => b.genre === genre && b.description)),
+  }));
+  const shelves: QuizShelf[] = [];
+  const seen = new Set<string>();
+  let round = 0;
+  while (shelves.length < QUIZ_QUESTIONS && round < 8) {
+    for (const bucket of buckets) {
+      if (shelves.length >= QUIZ_QUESTIONS) break;
+      const book = bucket.books[round];
+      if (!book || seen.has(book.id)) continue;
+      seen.add(book.id);
+      shelves.push({
+        id: book.id,
+        genre: book.genre,
+        jacket:
+          QUIZ_JACKET_OVERRIDES[book.id] ??
+          cleanJacket(book.description ?? ""),
+      });
+    }
+    round++;
   }
-);
-
-const TOTAL_ANSWERS = QUIZ_SHELVES.length + STYLE_QUESTIONS.length + 1;
+  return shelves;
+}
 
 type Phase = "opening" | "focus" | "shelves" | "styles" | "naming" | "result";
 
@@ -100,18 +111,19 @@ const optionClasses =
 
 export default function QuizFlow() {
   const [phase, setPhase] = useState<Phase>("opening");
-  const [order, setOrder] = useState<string[]>([]);
+  const [order, setOrder] = useState<QuizShelf[]>([]);
   const [shelfIndex, setShelfIndex] = useState(0);
   const [styleIndex, setStyleIndex] = useState(0);
-  const [ratings, setRatings] = useState<Partial<Record<GenreId, number>>>({});
+  const [ratings, setRatings] = useState<Partial<Record<GenreId, number[]>>>({});
+  const [answeredShelves, setAnsweredShelves] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [track, setTrack] = useState<QuizResult["track"] | null>(null);
   const [result, setResult] = useState<QuizResult | null>(null);
   const [signedOut, setSignedOut] = useState(false);
 
   const answered =
-    Object.keys(ratings).length + Object.keys(answers).length + (track !== null ? 1 : 0);
-  const totalAnswers = (order.length || QUIZ_SHELVES.length) + STYLE_QUESTIONS.length + 1;
+    answeredShelves + Object.keys(answers).length + (track !== null ? 1 : 0);
+  const totalAnswers = TOTAL_ANSWERS;
   const progress = Math.min(100, Math.round((answered / totalAnswers) * 100));
 
   function start() {
@@ -119,10 +131,8 @@ export default function QuizFlow() {
   }
 
   function beginShelves(focus: Focus) {
-    const shelves = QUIZ_SHELVES.filter((s) =>
-      genresForFocus(focus).includes(s.genre)
-    );
-    setOrder(shuffle(shelves.map((s) => s.id)));
+    const shelves = dealQuizShelves(focus);
+    setOrder(shelves);
     setShelfIndex(0);
     setPhase("shelves");
   }
@@ -155,9 +165,13 @@ export default function QuizFlow() {
   }
 
   function rate(value: number) {
-    const book = QUIZ_SHELVES.find((b) => b.id === order[shelfIndex]);
+    const book = order[shelfIndex];
     if (!book) return;
-    setRatings({ ...ratings, [book.genre]: value });
+    setRatings({
+      ...ratings,
+      [book.genre]: [...(ratings[book.genre] ?? []), value],
+    });
+    setAnsweredShelves(answeredShelves + 1);
     if (shelfIndex < order.length - 1) {
       setShelfIndex(shelfIndex + 1);
     } else {
@@ -262,7 +276,7 @@ export default function QuizFlow() {
 
       {phase === "shelves" && order.length > 0 && (
         <ShelfScreen
-          book={QUIZ_SHELVES.find((b) => b.id === order[shelfIndex])!}
+          book={order[shelfIndex]}
           index={shelfIndex}
           total={order.length}
           canGoBack={shelfIndex > 0}

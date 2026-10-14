@@ -32,11 +32,21 @@ export function familyScores(
 }
 
 export function scoreQuiz(input: {
-  ratings: Partial<Record<GenreId, number>>;
+  ratings: Partial<Record<GenreId, number[]>>;
   answers: Record<string, number>;
   track: ReadingTrack;
 }): QuizResult {
-  const scores = familyScores(input.ratings);
+  // Multiple books can represent the same genre: their ratings average
+  // into one honest seed for that genre.
+  const avg: Partial<Record<GenreId, number>> = {};
+  for (const [genreId, values] of Object.entries(input.ratings)) {
+    if (values && values.length > 0) {
+      avg[genreId as GenreId] =
+        values.reduce((sum, v) => sum + v, 0) / values.length;
+    }
+  }
+
+  const scores = familyScores(avg);
   const sorted = [...FAMILY_ORDER].sort((a, b) => scores[b] - scores[a]);
   const top = scores[sorted[0]];
   const third = scores[sorted[2]];
@@ -50,8 +60,8 @@ export function scoreQuiz(input: {
 
   let lean: GenreId | null = null;
   if (classId !== "wayfarer") {
-    const rated = genresOf(classId).filter((g) => (input.ratings[g] ?? 0) > 0);
-    rated.sort((a, b) => (input.ratings[b] ?? 0) - (input.ratings[a] ?? 0));
+    const rated = genresOf(classId).filter((g) => (avg[g] ?? 0) > 0);
+    rated.sort((a, b) => (avg[b] ?? 0) - (avg[a] ?? 0));
     lean = rated[0] ?? null;
   }
 
@@ -69,6 +79,6 @@ export function scoreQuiz(input: {
     traits,
     track: input.track,
     familyScores: scores,
-    ratings: input.ratings,
+    ratings: avg,
   };
 }
