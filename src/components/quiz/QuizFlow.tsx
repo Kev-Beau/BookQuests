@@ -8,12 +8,12 @@ import {
   type GenreId,
 } from "@/data/classes";
 import { POOL } from "@/data/pool";
-import { POOL_JACKETS } from "@/data/pool-jackets";
 import {
   NAMING_OPTIONS,
   OPENING_NARRATION,
   QUIZ_JACKET_OVERRIDES,
   RATING_OPTIONS,
+  SHELF_BOOKS,
   STYLE_QUESTIONS,
   TRACK_BY_OPTION,
   TRAIT_LABELS,
@@ -57,11 +57,9 @@ function genresForFocus(focus: Focus): GenreId[] {
       : [...FICTION_GENRES, ...NONFICTION_GENRES];
 }
 
-// Real books from the pool, dealt fifteen at a time: round-robin across
-// the chosen shelves so every genre gets representation, random picks
-// within each genre so one so-so jacket never dooms a shelf. Titles
-// hidden: catalog descriptions measure premise appeal without brand
-// bias. Hand-written overrides and fictional fallbacks apply.
+// The quiz uses fictional jackets: original premises that measure pure
+// pull without brand or recognition bias. Real books live in the pool
+// for the front desk, where knowing a book exists matters.
 interface QuizShelf {
   id: string;
   genre: GenreId;
@@ -72,7 +70,7 @@ function dealQuizShelves(focus: Focus): QuizShelf[] {
   const genreOrder = shuffle(genresForFocus(focus));
   const buckets = genreOrder.map((genre) => ({
     genre,
-    books: shuffle(POOL.filter((b) => b.genre === genre && b.description)),
+    books: shuffle(SHELF_BOOKS.filter((b) => b.genre === genre)),
   }));
   const shelves: QuizShelf[] = [];
   const seen = new Set<string>();
@@ -86,10 +84,7 @@ function dealQuizShelves(focus: Focus): QuizShelf[] {
       shelves.push({
         id: book.id,
         genre: book.genre,
-        jacket:
-          QUIZ_JACKET_OVERRIDES[book.id] ??
-          POOL_JACKETS[book.id] ??
-          cleanJacket(book.description ?? ""),
+        jacket: book.jacket,
       });
     }
     round++;
