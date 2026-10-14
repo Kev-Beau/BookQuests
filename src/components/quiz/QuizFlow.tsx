@@ -8,6 +8,7 @@ import {
   type GenreId,
 } from "@/data/classes";
 import { POOL } from "@/data/pool";
+import { POOL_JACKETS } from "@/data/pool-jackets";
 import {
   NAMING_OPTIONS,
   OPENING_NARRATION,
@@ -87,6 +88,7 @@ function dealQuizShelves(focus: Focus): QuizShelf[] {
         genre: book.genre,
         jacket:
           QUIZ_JACKET_OVERRIDES[book.id] ??
+          POOL_JACKETS[book.id] ??
           cleanJacket(book.description ?? ""),
       });
     }

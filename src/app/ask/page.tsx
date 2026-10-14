@@ -12,6 +12,7 @@ import {
   type GenreId,
 } from "@/data/classes";
 import { DESK_SCALE, POOL, type PoolBook } from "@/data/pool";
+import { POOL_JACKETS } from "@/data/pool-jackets";
 import { addToStack, loadLog, loadStack } from "@/lib/library";
 import { loadReading, startReading } from "@/lib/reading";
 import TabBar from "@/components/nav/TabBar";
@@ -228,6 +229,10 @@ export default function AskPage() {
     await Promise.all(
       list.map(async (book) => {
         try {
+          if (POOL_JACKETS[book.id]) {
+            // Hand-written jacket exists; skip the live fetch for this one.
+            return;
+          }
           const res = await fetch(
             `/api/books/search?q=${encodeURIComponent(
               `${book.title} ${book.author}`

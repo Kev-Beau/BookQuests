@@ -8,6 +8,7 @@ const TABS = [
   { href: "/library", label: "Library" },
   { href: "/log", label: "Log" },
   { href: "/profile", label: "Sheet" },
+  { href: "/settings", label: "Settings" },
 ];
 
 export default function TabBar() {
