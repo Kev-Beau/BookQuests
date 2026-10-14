@@ -23,6 +23,7 @@ export interface LogEntry {
   title: string;
   status: "finished" | "dnf";
   rating?: number; // 1-5, finished only, never touches the ledger
+  review?: string; // free-text review, finished only, social later
   pages: number;
   genre: GenreId;
   date: string;
@@ -75,7 +76,7 @@ export function addLogEntry(entry: LogEntry): void {
 // entry, or null if the id was not found.
 export function updateLogEntry(
   id: string,
-  changes: Partial<Pick<LogEntry, "status" | "rating" | "pages" | "genre">>
+  changes: Partial<Pick<LogEntry, "status" | "rating" | "pages" | "genre" | "review">>
 ): LogEntry | null {
   try {
     const log = loadLog();

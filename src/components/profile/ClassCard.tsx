@@ -10,7 +10,7 @@ import {
   type GenreId,
 } from "@/data/classes";
 import { TRAIT_LABELS } from "@/data/quiz";
-import { bookAffinities, type PlayerState } from "@/lib/player";
+import { bookAffinities, combinedAffinities, type PlayerState } from "@/lib/player";
 import { familyScores, type QuizResult } from "@/lib/scoring";
 import { levelFromXp, rankFor, xpForLevel, type RankStanding } from "@/lib/xp";
 import RadarChart from "./RadarChart";
@@ -31,11 +31,11 @@ export default function ClassCard({
 }) {
   const cls = CLASSES[player?.classId ?? result.classId];
   const quizScores = familyScores(player?.quizRatings ?? result.ratings ?? {});
-  // The gold web is earned: finished books only. The dashed overlay
-  // behind the toggle shows the shape the naming answers drew.
-  const combined = player ? bookAffinities(player) : quizScores;
+  // The gold web starts from quiz answers and grows as books are logged.
+  const combined = player ? combinedAffinities(player) : quizScores;
+  const bookOnly = player ? bookAffinities(player) : { ...quizScores };
   const hasDrifted = (Object.keys(combined) as Array<keyof typeof combined>).some(
-    (f) => Math.abs((combined[f] ?? 0) - (quizScores[f] ?? 0)) > 0
+    (f) => Math.abs((bookOnly[f] ?? 0) - (quizScores[f] ?? 0)) > 0
   );
   const [showStart, setShowStart] = useState(false);
   const level = player ? levelFromXp(player.xp) : 1;
@@ -149,9 +149,11 @@ export default function ClassCard({
           />
         </div>
         <p className="mt-1 text-center text-xs leading-5 text-muted">
-          Your web grows with every book you finish.
+          {hasDrifted
+            ? "Your web has grown since the naming. Reading and rating books keeps it evolving."
+            : "This shape comes from your naming answers. Log books and rate them to watch it evolve."}
         </p>
-        {player && hasDrifted && (
+        {hasDrifted && (
           <p className="mt-1 text-center">
             <button
               onClick={() => setShowStart(!showStart)}

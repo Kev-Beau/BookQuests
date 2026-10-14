@@ -445,6 +445,7 @@ function EntryEditor({
   const [pages, setPages] = useState(String(entry.pages));
   const [genre, setGenre] = useState<GenreId>(entry.genre);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [review, setReview] = useState(entry.review ?? "");
 
   const book = loadBooks()[entry.bookId];
 
@@ -485,12 +486,14 @@ function EntryEditor({
       genre,
       pages: pagesNum,
       rating: status === "finished" ? rating : undefined,
+      review: review.trim() || undefined,
     };
     updateLogEntry(entry.id, {
       status: after.status,
       rating: after.rating,
       pages: after.pages,
       genre: after.genre,
+      review: review.trim() || undefined,
     });
     applyCountChanges(entry, after);
     onClose();
@@ -589,6 +592,26 @@ function EntryEditor({
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {status === "finished" && (
+          <div className="mt-4">
+            <label className="mb-2 block text-sm font-semibold uppercase tracking-wide text-muted">
+              Your review
+            </label>
+            <textarea
+              value={review}
+              onChange={(e) => setReview(e.target.value)}
+              placeholder="What did you think?"
+              rows={3}
+              maxLength={1000}
+              className="w-full rounded-lg border border-line bg-background px-3 py-2 text-sm leading-6 text-ink outline-none resize-none placeholder:text-muted/50 focus:border-gold"
+            />
+            <p className="mt-1 text-xs text-muted">
+              Optional. Reviews stay on your profile and will be visible to
+              other readers when the community launches.
+            </p>
           </div>
         )}
 
