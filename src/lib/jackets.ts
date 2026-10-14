@@ -40,8 +40,22 @@ export function cleanJacket(description: string, maxChars = 280): string {
   }
   const result = kept.join(" ");
   if (result.length < 60) {
-    // The cleaner starved the jacket; fall back to a trimmed original.
-    return text.slice(0, maxChars).trim() + (text.length > maxChars ? "..." : "");
+    // The cleaner starved the jacket; fall back to a trimmed original
+    // that still ends on a sentence boundary.
+    return trimToSentence(text, maxChars);
   }
-  return result;
+  return trimToSentence(result, maxChars + 60);
+}
+
+// Trims to the last complete sentence within the character budget, so a
+// jacket never ends mid-word or mid-clause.
+function trimToSentence(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  const slice = text.slice(0, maxChars);
+  const lastBreak = Math.max(
+    slice.lastIndexOf(". "),
+    slice.lastIndexOf("! "),
+    slice.lastIndexOf("? ")
+  );
+  return lastBreak > 20 ? slice.slice(0, lastBreak + 1) : slice.trim();
 }

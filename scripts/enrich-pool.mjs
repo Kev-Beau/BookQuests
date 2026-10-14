@@ -120,9 +120,25 @@ async function main() {
         : Number(pages);
     const cover =
       info.imageLinks?.thumbnail ?? info.imageLinks?.smallThumbnail ?? null;
-    const description = info.description
-      ? info.description.replace(/\s+/g, " ").trim().slice(0, 500)
+    const rawDescription = info.description
+      ? info.description.replace(/\s+/g, " ").trim()
       : null;
+    // Trim at a sentence boundary, never mid-clause.
+    let description = null;
+    if (rawDescription) {
+      if (rawDescription.length <= 500) {
+        description = rawDescription;
+      } else {
+        const slice = rawDescription.slice(0, 500);
+        const lastPeriod = Math.max(
+          slice.lastIndexOf(". "),
+          slice.lastIndexOf("! "),
+          slice.lastIndexOf("? ")
+        );
+        description =
+          lastPeriod > 40 ? slice.slice(0, lastPeriod + 1) : slice + "...";
+      }
+    }
 
     const parts = [
       `id: ${JSON.stringify(id)}`,

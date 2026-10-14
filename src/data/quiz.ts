@@ -32,6 +32,8 @@ export const QUIZ_SHELF_POOL_IDS: Record<GenreId, string> = {
 // marketing stripped. Keyed by pool book id; these win over auto-cleaned
 // catalog copy.
 export const QUIZ_JACKET_OVERRIDES: Partial<Record<string, string>> = {
+  "pool-fifth-season":
+    "The world is ending, again. Three women across a thousand years must survive catastrophic climate events, a kidnapped daughter, and a crumbling empire. How they endure ties their fates together.",
   "pool-uprooted":
     "A village girl is taken by the wizard known as the Dragon, who claims one daughter every ten years in exchange for the valley's safety. She has magic of her own, and it is nothing like his.",
   "pool-klara":
@@ -62,6 +64,8 @@ export const QUIZ_JACKET_OVERRIDES: Partial<Record<string, string>> = {
     "Doing well with money has less to do with what you know than how you behave. Short stories about the strange ways people think about wealth, greed, and happiness.",
   "pool-breath":
     "Humans have lost the ability to breathe correctly, and it is quietly shaping our health. A journalist's investigation of the science of breathing and the simple practices that repair it.",
+  "pool-twilight":
+    "A teenage girl moves to rainy Forks, Washington, and falls for a mysterious boy who is not quite human. The love story that redefined a genre, told between the pages of a journal she never meant to share.",
 };
 
 export const OPENING_NARRATION = [
