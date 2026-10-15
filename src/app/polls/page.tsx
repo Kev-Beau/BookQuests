@@ -130,11 +130,6 @@ export default function PollsPage() {
                         className="rounded-xl border border-line bg-background px-4 py-3 text-left text-sm font-semibold text-ink transition-colors hover:border-gold"
                       >
                         {book.title}
-                        {book.author && (
-                          <span className="block text-xs font-normal text-muted">
-                            {book.author}
-                          </span>
-                        )}
                       </button>
                     ))}
                   </div>
