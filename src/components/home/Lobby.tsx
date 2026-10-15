@@ -306,6 +306,23 @@ export default function Lobby() {
         </section>
       )}
 
+      <section className="mt-8 rounded-2xl border border-line bg-surface p-4">
+        <h2 className="font-display text-xl font-semibold text-ink">
+          Book polls
+        </h2>
+        <p className="mt-1 text-sm leading-6 text-muted">
+          The community weighs in on hype, head-to-heads, and heated
+          debates.
+        </p>
+        <Link href="/polls" className="btn-primary mt-3 inline-block">
+          Vote now
+        </Link>
+      </section>
+
+      {(!cloudConfigured || authEmail !== null) && (
+        <section className="mt-8">
+          <h2 className="font-display text-xl font-semibold text-ink">Quests</h2>
+
       {(!cloudConfigured || authEmail !== null) && (
         <section className="mt-8">
           <h2 className="font-display text-xl font-semibold text-ink">Quests</h2>
