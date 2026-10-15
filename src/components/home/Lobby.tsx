@@ -322,10 +322,6 @@ export default function Lobby() {
       {(!cloudConfigured || authEmail !== null) && (
         <section className="mt-8">
           <h2 className="font-display text-xl font-semibold text-ink">Quests</h2>
-
-      {(!cloudConfigured || authEmail !== null) && (
-        <section className="mt-8">
-          <h2 className="font-display text-xl font-semibold text-ink">Quests</h2>
         <div className="mt-3 space-y-2.5">
           {[...board.dailies, board.weekly]
             .sort((a, b) => Number(a.done) - Number(b.done))
