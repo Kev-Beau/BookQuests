@@ -113,6 +113,78 @@ export default function LibraryPage() {
         Your shelves
       </h1>
 
+      <form onSubmit={search} autoComplete="off" className="mt-6 flex gap-2">
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search books by title or author"
+          autoComplete="off"
+          className="flex-1 rounded-xl border border-line bg-surface px-4 py-3 text-ink outline-none placeholder:text-muted/60 focus:border-gold"
+        />
+        <button
+          type="submit"
+          disabled={searching}
+          className="rounded-xl bg-forest px-4 font-display font-semibold text-surface disabled:opacity-60"
+        >
+          {searching ? "..." : "Find"}
+        </button>
+      </form>
+
+      {results.length > 0 && (
+        <div className="mt-4 space-y-2">
+          {results.slice(0, 8).map((r) => {
+            const onStack = stack.some((s) => s.id === r.id);
+            const onReading = readingIds.includes(r.id);
+            return (
+              <div
+                key={r.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-ink">
+                    {r.title}
+                  </p>
+                  {r.author && (
+                    <p className="truncate text-xs text-muted">{r.author}</p>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {onReading ? (
+                    <span className="rounded-full border border-gold/50 px-3 py-1.5 text-xs text-gold">
+                      Reading
+                    </span>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        startReading({
+                          id: r.id,
+                          title: r.title,
+                          author: r.author,
+                          pages: r.pages,
+                          coverUrl: r.coverUrl,
+                        });
+                        setReadingIds((prev) => [...prev, r.id]);
+                      }}
+                      className="rounded-full border border-gold px-3 py-1.5 text-xs font-semibold text-gold"
+                    >
+                      Start reading
+                    </button>
+                  )}
+                  <button
+                    onClick={() => add(r)}
+                    disabled={onStack}
+                    className="rounded-full border border-line px-3 py-1.5 text-xs text-ink hover:border-gold disabled:opacity-50"
+                  >
+                    {onStack ? "On the stack" : "Add to stack"}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       <div className="mt-6 flex rounded-full border border-line bg-surface p-1">
         {SHELVES.map((s) => (
           <button
@@ -147,78 +219,6 @@ export default function LibraryPage() {
             </Link>
             .
           </p>
-          <form onSubmit={search} autoComplete="off" className="mt-4 flex gap-2">
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Find a book for the stack"
-              autoComplete="off"
-              className="flex-1 rounded-xl border border-line bg-surface px-4 py-3 text-ink outline-none placeholder:text-muted/60 focus:border-gold"
-            />
-            <button
-              type="submit"
-              disabled={searching}
-              className="rounded-xl bg-forest px-4 font-display font-semibold text-surface disabled:opacity-60"
-            >
-              {searching ? "..." : "Find"}
-            </button>
-          </form>
-
-          {results.length > 0 && (
-            <div className="mt-4 space-y-2">
-              {results.slice(0, 8).map((r) => {
-                const onStack = stack.some((s) => s.id === r.id);
-                const onReading = readingIds.includes(r.id);
-                return (
-                  <div
-                    key={r.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-ink">
-                        {r.title}
-                      </p>
-                      {r.author && (
-                        <p className="truncate text-xs text-muted">{r.author}</p>
-                      )}
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {onReading ? (
-                        <span className="rounded-full border border-gold/50 px-3 py-1.5 text-xs text-gold">
-                          Reading now
-                        </span>
-                      ) : (
-                        <button
-                          onClick={() => {
-                            startReading({
-                              id: r.id,
-                              title: r.title,
-                              author: r.author,
-                              pages: r.pages,
-                              coverUrl: r.coverUrl,
-                            });
-                            setReadingIds((prev) => [...prev, r.id]);
-                          }}
-                          className="rounded-full border border-gold px-3 py-1.5 text-xs font-semibold text-gold"
-                        >
-                          Reading
-                        </button>
-                      )}
-                      <button
-                        onClick={() => add(r)}
-                        disabled={onStack}
-                        className="rounded-full border border-line px-3 py-1.5 text-xs text-ink hover:border-gold disabled:opacity-50"
-                      >
-                        {onStack ? "On the stack" : "Add"}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
           <StackShelf stack={stack} onChange={refreshStack} />
         </div>
       )}
