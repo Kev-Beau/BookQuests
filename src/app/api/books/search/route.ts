@@ -8,6 +8,8 @@
 // by design (docs/04); a curated popularity layer arrives with the starter
 // shelves.
 
+import { authorKey, matchKey, normalize } from "@/lib/matching";
+
 interface MappedVolume {
   id: string;
   title: string;
@@ -57,23 +59,6 @@ function mapVolume(item: unknown): MappedVolume | null {
     language: typeof info.language === "string" ? info.language : "en",
     score: 0,
   };
-}
-
-function normalize(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9 ]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^(the|a|an) /, "");
-}
-
-function authorKey(author: string): string {
-  const first = author.split(",")[0].trim();
-  const parts = first.split(" ").filter(Boolean);
-  return parts.length ? parts[parts.length - 1].toLowerCase() : "";
 }
 
 export async function GET(request: Request) {
@@ -144,7 +129,7 @@ function rank(volumes: MappedVolume[], query: string): MappedVolume[] {
   // surname keeps only the best-scoring representative.
   const best = new Map<string, MappedVolume>();
   for (const v of volumes) {
-    const editionKey = `${normalize(v.title)}::${authorKey(v.author)}`;
+    const editionKey = matchKey(v.title, v.author);
     const incumbent = best.get(editionKey);
     if (!incumbent || v.score > incumbent.score) best.set(editionKey, v);
   }

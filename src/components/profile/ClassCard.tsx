@@ -34,9 +34,16 @@ export default function ClassCard({
   // The gold web starts from quiz answers and grows as books are logged.
   const combined = player ? combinedAffinities(player) : quizScores;
   const bookOnly = player ? bookAffinities(player) : { ...quizScores };
-  const hasDrifted = (Object.keys(combined) as Array<keyof typeof combined>).some(
-    (f) => Math.abs((bookOnly[f] ?? 0) - (quizScores[f] ?? 0)) > 0
-  );
+  // Any logged book counts as drift — even a shelf of 1★ votes, whose
+  // zero-weight radar would otherwise hide that reading happened.
+  const totalBooks = player
+    ? Object.values(player.booksByGenre).reduce((sum, n) => sum + n, 0)
+    : 0;
+  const hasDrifted =
+    totalBooks > 0 ||
+    (Object.keys(combined) as Array<keyof typeof combined>).some(
+      (f) => Math.abs((bookOnly[f] ?? 0) - (quizScores[f] ?? 0)) > 0
+    );
   const [showStart, setShowStart] = useState(false);
   const level = player ? levelFromXp(player.xp) : 1;
   const xp = player?.xp ?? 0;

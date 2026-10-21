@@ -12,6 +12,7 @@ import {
   type GenreId,
 } from "@/data/classes";
 import type { ReadingTrack, TraitId } from "@/data/quiz";
+import { loadLog } from "@/lib/library";
 import { familyScores, type QuizResult } from "@/lib/scoring";
 import { levelFromXp, rankFor, xpForBook } from "@/lib/xp";
 
@@ -20,16 +21,22 @@ const STORAGE_KEY = "bookquests.player.v1";
 export const QUIZ_RESULT_KEY = "bookquests.quiz.v1";
 
 export interface PlayerState {
-  version: 1;
+  version: 2;
   classId: FamilyId;
   lean: GenreId | null;
   // Shelf ratings from the naming, carried as affinity seeds. Behavior
-  // outvotes them over time: every finished book is worth two rating points.
+  // outvotes them over time: a finished book votes its rating weight
+  // (unrated books vote the default two points).
   quizRatings: Partial<Record<GenreId, number>>;
   traits: TraitId[];
   track: ReadingTrack;
   xp: number;
   booksByGenre: Record<GenreId, number>;
+  // Rating-weighted affinity votes per genre, maintained alongside
+  // booksByGenre. The counts stay pure — they drive ranks, Standing, and
+  // the Wayfarer exit — while this aggregate drives the radar, lean, and
+  // evolution, so a 1★ book counts for less than a 5★ one.
+  affinityByGenre: Record<GenreId, number>;
 }
 
 export type PlayerEvent =
@@ -44,15 +51,25 @@ export type PlayerEvent =
 // family, leave at eight books in any single family.
 const EVOLUTION_MARGIN = 6;
 const WAYFARIER_EXIT = 8;
-const BOOK_AFFINITY_WEIGHT = 2;
+// Unrated books keep the historical two-point vote; a star rating replaces
+// it with rating minus one, so 1★ votes zero and 5★ votes four.
+export const BOOK_AFFINITY_WEIGHT = 2;
+
+// Single source of truth for how loudly one finished book votes on its
+// shelf. Unrated → 2, 1★ → 0, 2★ → 1, 3★ → 2, 4★ → 3, 5★ → 4.
+export function weightFor(rating?: number): number {
+  return rating ? Math.max(0, Math.round(rating) - 1) : BOOK_AFFINITY_WEIGHT;
+}
 
 export function bootstrapPlayer(result: QuizResult): PlayerState {
   const booksByGenre = {} as Record<GenreId, number>;
+  const affinityByGenre = {} as Record<GenreId, number>;
   for (const genre of Object.keys(GENRES) as GenreId[]) {
     booksByGenre[genre] = 0;
+    affinityByGenre[genre] = 0;
   }
   return {
-    version: 1,
+    version: 2,
     classId: result.classId,
     lean: result.lean,
     quizRatings: { ...(result.ratings ?? {}) },
@@ -60,19 +77,55 @@ export function bootstrapPlayer(result: QuizResult): PlayerState {
     track: result.track,
     xp: 0,
     booksByGenre,
+    affinityByGenre,
   };
 }
+
+// What's actually in storage: v2 sheets, or a pre-migration v1 one.
+type StoredPlayer =
+  | PlayerState
+  | (Omit<PlayerState, "version" | "affinityByGenre"> & { version: 1 });
 
 export function loadPlayer(): PlayerState | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as PlayerState;
-    if (parsed.version !== 1) return null;
-    return parsed;
+    const parsed = JSON.parse(raw) as StoredPlayer;
+    if (parsed.version !== 1 && parsed.version !== 2) return null;
+    return migratePlayer(parsed);
   } catch {
     return null;
   }
+}
+
+// v1 sheets predate the rating-weighted aggregate. Rebuild it in memory:
+// finished ledger entries vote their rating weight, and any counted books
+// the ledger no longer holds — entries past the cap, or erased — keep the
+// default weight so an old radar survives the migration intact.
+function migratePlayer(parsed: StoredPlayer): PlayerState {
+  if (parsed.version === 2) return parsed;
+  const affinityByGenre = {} as Record<GenreId, number>;
+  for (const genre of Object.keys(GENRES) as GenreId[]) {
+    affinityByGenre[genre] = 0;
+  }
+  const logged = {} as Record<GenreId, number>;
+  try {
+    for (const entry of loadLog()) {
+      if (entry.status !== "finished") continue;
+      logged[entry.genre] = (logged[entry.genre] ?? 0) + 1;
+      affinityByGenre[entry.genre] += weightFor(entry.rating);
+    }
+  } catch {
+    // Storage refused; the orphan term below still rebuilds the radar.
+  }
+  for (const genre of Object.keys(GENRES) as GenreId[]) {
+    const orphans = Math.max(
+      0,
+      (parsed.booksByGenre[genre] ?? 0) - (logged[genre] ?? 0)
+    );
+    affinityByGenre[genre] += orphans * BOOK_AFFINITY_WEIGHT;
+  }
+  return { ...parsed, version: 2, affinityByGenre };
 }
 
 export function savePlayer(state: PlayerState): void {
@@ -138,8 +191,7 @@ export function describeEvent(event: PlayerEvent): string {
 export function combinedAffinities(state: PlayerState): Record<FamilyId, number> {
   const scores = familyScores(state.quizRatings);
   for (const genre of Object.keys(GENRES) as GenreId[]) {
-    const books = state.booksByGenre[genre] ?? 0;
-    scores[GENRES[genre].family] += books * BOOK_AFFINITY_WEIGHT;
+    scores[GENRES[genre].family] += state.affinityByGenre[genre] ?? 0;
   }
   return scores;
 }
@@ -151,15 +203,14 @@ export function bookAffinities(state: PlayerState): Record<FamilyId, number> {
     FAMILY_ORDER.map((f) => [f, 0])
   ) as Record<FamilyId, number>;
   for (const genre of Object.keys(GENRES) as GenreId[]) {
-    const books = state.booksByGenre[genre] ?? 0;
-    scores[GENRES[genre].family] += books * BOOK_AFFINITY_WEIGHT;
+    scores[GENRES[genre].family] += state.affinityByGenre[genre] ?? 0;
   }
   return scores;
 }
 
 // The lean is the strongest genre inside the current class family, where
-// strength is quiz rating plus finished books. Books outvote the quiz as
-// the shelf fills.
+// strength is quiz rating plus weighted book votes. Books outvote the quiz
+// as the shelf fills.
 function strongestGenreIn(
   state: PlayerState,
   family: FamilyId
@@ -170,7 +221,8 @@ function strongestGenreIn(
   let best: GenreId | null = null;
   let bestScore = 0;
   for (const genre of genres) {
-    const score = (state.quizRatings[genre] ?? 0) + BOOK_AFFINITY_WEIGHT * (state.booksByGenre[genre] ?? 0);
+    const score =
+      (state.quizRatings[genre] ?? 0) + (state.affinityByGenre[genre] ?? 0);
     if (score > bestScore) {
       best = genre;
       bestScore = score;
@@ -183,12 +235,14 @@ export function applyFinishedBook(
   state: PlayerState,
   genre: GenreId,
   pages: number,
-  xpPagesOverride?: number
+  xpPagesOverride?: number,
+  rating?: number
 ): { state: PlayerState; events: PlayerEvent[] } {
   const events: PlayerEvent[] = [];
   const next: PlayerState = {
     ...state,
     booksByGenre: { ...state.booksByGenre },
+    affinityByGenre: { ...state.affinityByGenre },
   };
 
   // XP and level. Books tracked through reading sessions already earned
@@ -203,9 +257,11 @@ export function applyFinishedBook(
     events.push({ type: "level-up", level: newLevel });
   }
 
-  // Rank in the genre just read.
+  // Rank in the genre just read, plus its rating-weighted vote.
   const before = rankFor(state.booksByGenre[genre] ?? 0);
   next.booksByGenre[genre] = (state.booksByGenre[genre] ?? 0) + 1;
+  next.affinityByGenre[genre] =
+    (state.affinityByGenre[genre] ?? 0) + weightFor(rating);
   const after = rankFor(next.booksByGenre[genre]);
   if (after.index > before.index) {
     events.push({ type: "rank-up", genre, rank: after.current.name });

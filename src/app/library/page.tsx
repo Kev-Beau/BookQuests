@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import TabBar from "@/components/nav/TabBar";
 import { GENRES, type GenreId } from "@/data/classes";
-import { ensurePlayer, savePlayer } from "@/lib/player";
+import { ensurePlayer, savePlayer, weightFor } from "@/lib/player";
 import {
   addToStack,
   loadBooks,
@@ -449,18 +449,29 @@ function EntryEditor({
 
   const book = loadBooks()[entry.bookId];
 
+  // Book counts and affinity votes both track the edit. Counts stay pure
+  // (ranks, Standing, Wayfarer); affinity absorbs the rating weight.
   function applyCountChanges(
     before: LogEntry,
     after: LogEntry
   ): void {
     const b = before.status === "finished" ? 1 : 0;
     const a = after.status === "finished" ? 1 : 0;
+    const beforeVote = b ? weightFor(before.rating) : 0;
+    const afterVote = a ? weightFor(after.rating) : 0;
     const player = ensurePlayer();
     if (before.genre === after.genre) {
       if (b !== a) {
         player.booksByGenre[after.genre] = Math.max(
           0,
           (player.booksByGenre[after.genre] ?? 0) + (a - b)
+        );
+      }
+      if (beforeVote !== afterVote) {
+        player.affinityByGenre[after.genre] = Math.max(
+          0,
+          (player.affinityByGenre[after.genre] ?? 0) +
+            (afterVote - beforeVote)
         );
       }
     } else {
@@ -473,6 +484,16 @@ function EntryEditor({
       if (a > 0) {
         player.booksByGenre[after.genre] =
           (player.booksByGenre[after.genre] ?? 0) + 1;
+      }
+      if (beforeVote > 0) {
+        player.affinityByGenre[before.genre] = Math.max(
+          0,
+          (player.affinityByGenre[before.genre] ?? 0) - beforeVote
+        );
+      }
+      if (afterVote > 0) {
+        player.affinityByGenre[after.genre] =
+          (player.affinityByGenre[after.genre] ?? 0) + afterVote;
       }
     }
     savePlayer(player);

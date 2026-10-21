@@ -12,7 +12,7 @@ export interface BookRecord {
   coverUrl: string | null;
   genre: GenreId; // decided at log time: auto-guess or the reader's pick
   guessed: boolean; // true when the genre came from the auto-map
-  source: "google" | "manual";
+  source: "google" | "manual" | "goodreads" | "storygraph";
   // Raw catalog categories, kept so reader corrections can train the map.
   categories?: string[];
 }
@@ -66,7 +66,7 @@ export function addLogEntry(entry: LogEntry): void {
   try {
     const log = loadLog();
     log.unshift(entry);
-    window.localStorage.setItem(LOG_KEY, JSON.stringify(log.slice(0, 500)));
+    window.localStorage.setItem(LOG_KEY, JSON.stringify(log.slice(0, 2000)));
   } catch {
     // Storage refused; the session still works.
   }
@@ -159,7 +159,58 @@ export function addToStack(entry: StackEntry): void {
     const stack = loadStack();
     if (stack.some((e) => e.id === entry.id)) return;
     stack.unshift(entry);
-    window.localStorage.setItem(STACK_KEY, JSON.stringify(stack.slice(0, 500)));
+    window.localStorage.setItem(
+      STACK_KEY,
+      JSON.stringify(stack.slice(0, 1000))
+    );
+  } catch {
+    // Storage refused; the session still works.
+  }
+}
+
+// Bulk paths for CSV import: one read-modify-write per store, never one
+// per row.
+
+export function upsertBooks(books: BookRecord[]): void {
+  if (books.length === 0) return;
+  try {
+    const all = loadBooks();
+    for (const book of books) all[book.id] = book;
+    window.localStorage.setItem(BOOKS_KEY, JSON.stringify(all));
+  } catch {
+    // Storage refused; the session still works.
+  }
+}
+
+// Newest first: stable-sorted by date descending, then trimmed to the cap.
+// Sort stability keeps same-date entries in the order they were staged.
+export function appendLogEntries(entries: LogEntry[]): void {
+  if (entries.length === 0) return;
+  try {
+    const log = [...entries, ...loadLog()];
+    log.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    window.localStorage.setItem(LOG_KEY, JSON.stringify(log.slice(0, 2000)));
+  } catch {
+    // Storage refused; the session still works.
+  }
+}
+
+export function addToStackBulk(entries: StackEntry[]): void {
+  if (entries.length === 0) return;
+  try {
+    const stack = loadStack();
+    const seen = new Set(stack.map((e) => e.id));
+    const fresh: StackEntry[] = [];
+    for (const entry of entries) {
+      if (seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      fresh.push(entry);
+    }
+    if (fresh.length === 0) return;
+    window.localStorage.setItem(
+      STACK_KEY,
+      JSON.stringify([...fresh, ...stack].slice(0, 1000))
+    );
   } catch {
     // Storage refused; the session still works.
   }

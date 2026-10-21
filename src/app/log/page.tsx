@@ -206,7 +206,8 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
         player,
         genre,
         pagesNum,
-        fromReading ? 0 : undefined
+        fromReading ? 0 : undefined,
+        rating
       );
       savePlayer(result.state);
       events = result.events.map(describeEvent);

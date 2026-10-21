@@ -111,6 +111,20 @@ export default function SettingsPage() {
             </div>
           </Section>
 
+          <Section title="Your history">
+            <p className="text-sm leading-6 text-muted">
+              Bring your Goodreads or StoryGraph shelf home. One CSV file,
+              and your years of reading count on the shelves, the ledger,
+              and the web.
+            </p>
+            <Link
+              href="/settings/import"
+              className="mt-2 inline-block text-sm text-gold underline-offset-4 hover:underline"
+            >
+              Import a CSV export
+            </Link>
+          </Section>
+
           <Section title="Account">
             {authEmail ? (
               <div>
