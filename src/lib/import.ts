@@ -8,6 +8,13 @@
 
 import Papa from "papaparse";
 import type { FamilyId, GenreId } from "@/data/classes";
+import {
+  lookupCatalogGenre,
+  lookupPoolGenre,
+  resetCatalogFailures,
+  sleep,
+  type MatchProgress,
+} from "@/lib/genre-lookup";
 import { guessGenre } from "@/lib/genre-map";
 import {
   addToStackBulk,
@@ -20,7 +27,7 @@ import {
   type LogEntry,
   type StackEntry,
 } from "@/lib/library";
-import { fnv1a, matchKey } from "@/lib/matching";
+import { fnv1a, matchKey, stripSeriesSuffix } from "@/lib/matching";
 import {
   applyFinishedBook,
   combinedAffinities,
@@ -30,7 +37,7 @@ import {
   type PlayerState,
 } from "@/lib/player";
 import { loadReading, startReading } from "@/lib/reading";
-import { evaluateQuests } from "@/lib/quests";
+import { evaluateQuests, type QuestEvent } from "@/lib/quests";
 import { syncNow } from "@/lib/cloud";
 import { levelFromXp, xpForBook } from "@/lib/xp";
 
@@ -57,6 +64,7 @@ interface ParsedRow {
   dateRead: string; // ISO, or "" to use the import day
   shelf: string; // normalized token, may be unknown
   genres: string[];
+  shelves: string[]; // reader-made shelf tags; genre hints on Goodreads
 }
 
 type RowAction = "finished" | "dnf" | "reading" | "stack";
@@ -68,6 +76,7 @@ interface RowPlan {
   pages: number;
   dateRead: string;
   stack?: StackEntry; // stack only
+  unshelved?: boolean; // no genre found offline; catalog may resolve it
 }
 
 export interface ImportPlan {
@@ -98,7 +107,7 @@ export interface ImportSummary {
   evolvedTo: FamilyId | null;
   affinityBefore: Record<FamilyId, number>;
   affinityAfter: Record<FamilyId, number>;
-  questLines: string[];
+  questLines: QuestEvent[];
 }
 
 // ---------------------------------------------------------------- parsing
@@ -189,17 +198,26 @@ function parseCsv(text: string): { source: ImportSource; rows: ParsedRow[] } {
       const author = col(row, "author").trim();
       // The exclusive shelf is authoritative; a whole-token scan of the
       // full shelf list rescues rows where it is blank or custom.
+      const shelfTokens = shelfToken(col(row, "bookshelves"))
+        .split(/[\s,]+/)
+        .filter(Boolean);
       let shelf = shelfToken(col(row, "exclusive shelf"));
       if (!SHELF_TOKENS.includes(shelf as ShelfToken)) {
-        const tokens = shelfToken(col(row, "bookshelves")).split(/[\s,]+/);
         const priority: ShelfToken[] = [
           "read",
           "did-not-finish",
           "currently-reading",
           "to-read",
         ];
-        shelf = priority.find((t) => tokens.includes(t)) ?? shelf;
+        shelf = priority.find((t) => shelfTokens.includes(t)) ?? shelf;
       }
+      // Reader-made shelves double as genre hints ("sci-fi", "fantasy");
+      // the four status shelves carry no genre and are dropped.
+      const shelves = [
+        ...new Set(
+          shelfTokens.filter((t) => !SHELF_TOKENS.includes(t as ShelfToken))
+        ),
+      ];
       const bookId = col(row, "book id").trim();
       rows.push({
         id: bookId ? `gr-${bookId}` : "",
@@ -212,6 +230,7 @@ function parseCsv(text: string): { source: ImportSource; rows: ParsedRow[] } {
           parseCsvDate(col(row, "date added")),
         shelf,
         genres: [],
+        shelves,
       });
     } else {
       const title = col(row, "title").trim();
@@ -231,6 +250,7 @@ function parseCsv(text: string): { source: ImportSource; rows: ParsedRow[] } {
         dateRead: parseCsvDate(col(row, "date read")),
         shelf: shelfToken(col(row, "read status")),
         genres,
+        shelves: [],
       });
     }
   }
@@ -239,33 +259,57 @@ function parseCsv(text: string): { source: ImportSource; rows: ParsedRow[] } {
 
 // ------------------------------------------------------------------ plan
 
+// Everything that can carry a genre keyword for one row: StoryGraph
+// genres, raw Goodreads shelf tokens, and their de-hyphenated forms
+// (shelf "science-fiction" also matches the phrase "science fiction").
+function categoryHaystack(row: ParsedRow): string[] {
+  return [
+    ...row.genres,
+    ...row.shelves,
+    ...row.shelves.map((t) => t.replace(/-/g, " ")),
+  ];
+}
+
 // A finished/dnf/reading row lands in the book ledger, so it needs a
-// shelf. StoryGraph's genres feed the guess; bare Goodreads rows fall
-// back to the title text, then to Literary — always disclosed in the
-// preview, always correctable by hand later.
+// shelf. The chain runs curated pool first (a hand-tagged fact), then
+// keyword rules over genres/shelf tags/title text, then the online
+// catalog at plan time; Literary is the disclosed last resort, always
+// correctable by hand later.
 function genreFor(row: ParsedRow): { genre: GenreId; guessed: boolean; unshelved: boolean } {
-  const guess = guessGenre(row.genres, row.title);
+  const pool = lookupPoolGenre(row.title, row.author);
+  if (pool) return { genre: pool, guessed: false, unshelved: false };
+  const guess = guessGenre(categoryHaystack(row), row.title);
   if (guess) return { genre: guess, guessed: true, unshelved: false };
   return { genre: "literary", guessed: true, unshelved: true };
 }
 
-export function buildImportPlan(text: string): { plan: ImportPlan; counts: ImportCounts } {
+// Cap on online catalog lookups per import; beyond it the offline guess
+// stands, disclosed as unshelved in the preview.
+const MAX_CATALOG_LOOKUPS = 200;
+
+export async function buildImportPlan(
+  text: string,
+  onProgress?: (p: MatchProgress) => void
+): Promise<{ plan: ImportPlan; counts: ImportCounts }> {
   const { source, rows: parsedRows } = parseCsv(text);
 
   // Everything the reader already has, keyed the way editions match.
+  // Series suffixes are stripped so suffix-variant editions dedupe.
   const books = loadBooks();
   const existingKeys = new Set<string>();
   for (const book of Object.values(books)) {
-    existingKeys.add(matchKey(book.title, book.author));
+    existingKeys.add(matchKey(stripSeriesSuffix(book.title), book.author));
   }
   for (const entry of loadLog()) {
-    existingKeys.add(matchKey(entry.title, books[entry.bookId]?.author ?? ""));
+    existingKeys.add(
+      matchKey(stripSeriesSuffix(entry.title), books[entry.bookId]?.author ?? "")
+    );
   }
   for (const entry of loadStack()) {
-    existingKeys.add(matchKey(entry.title, entry.author));
+    existingKeys.add(matchKey(stripSeriesSuffix(entry.title), entry.author));
   }
   for (const entry of loadReading()) {
-    existingKeys.add(matchKey(entry.title, entry.author));
+    existingKeys.add(matchKey(stripSeriesSuffix(entry.title), entry.author));
   }
 
   const seenIds = new Set<string>();
@@ -287,7 +331,7 @@ export function buildImportPlan(text: string): { plan: ImportPlan; counts: Impor
   const now = new Date().toISOString();
 
   for (const row of parsedRows) {
-    const key = matchKey(row.title, row.author);
+    const key = matchKey(stripSeriesSuffix(row.title), row.author);
     const id = row.id || `imp-${fnv1a(key)}`;
     if (!SHELF_TOKENS.includes(row.shelf as ShelfToken)) {
       counts.unknownShelf++;
@@ -330,10 +374,9 @@ export function buildImportPlan(text: string): { plan: ImportPlan; counts: Impor
     const shelfInfo = genreFor(row);
     // Unshelved is disclosed for read/dnf rows — those vote on a shelf
     // today. A currently-reading row just carries its best guess until
-    // the reader finishes it.
-    if (row.shelf !== "currently-reading" && shelfInfo.unshelved) {
-      counts.unshelved++;
-    }
+    // the reader finishes it. The catalog pass below may still resolve
+    // these, so the count is taken once, after it runs.
+    const unshelved = row.shelf !== "currently-reading" && shelfInfo.unshelved;
     const book: BookRecord = {
       id,
       title: row.title,
@@ -348,10 +391,10 @@ export function buildImportPlan(text: string): { plan: ImportPlan; counts: Impor
 
     if (row.shelf === "currently-reading") {
       counts.reading++;
-      rows.push({ action: "reading", book, pages, dateRead });
+      rows.push({ action: "reading", book, pages, dateRead, unshelved });
     } else if (row.shelf === "did-not-finish") {
       counts.dnf++;
-      rows.push({ action: "dnf", book, pages, dateRead });
+      rows.push({ action: "dnf", book, pages, dateRead, unshelved });
     } else {
       counts.finished++;
       counts.xpEstimate += xpForBook(pages);
@@ -362,9 +405,33 @@ export function buildImportPlan(text: string): { plan: ImportPlan; counts: Impor
         rating: row.rating ?? undefined,
         pages,
         dateRead,
+        unshelved,
       });
     }
   }
+
+  // Catalog tier: books the offline chain couldn't shelve each get one
+  // Google Books lookup, throttled, with a progress tick per book. A hit
+  // also keeps the fetched categories on the record so future repair
+  // passes can re-judge it offline.
+  const pending = rows
+    .filter((r) => r.unshelved && r.book)
+    .slice(0, MAX_CATALOG_LOOKUPS);
+  resetCatalogFailures();
+  for (let i = 0; i < pending.length; i++) {
+    const book = pending[i].book as BookRecord;
+    const hit = await lookupCatalogGenre(book.title, book.author);
+    if (hit) {
+      book.genre = hit.genre;
+      book.categories = [
+        ...new Set([...(book.categories ?? []), ...hit.categories]),
+      ];
+      pending[i].unshelved = false;
+    }
+    onProgress?.({ done: i + 1, total: pending.length });
+    await sleep(130);
+  }
+  counts.unshelved = rows.filter((r) => r.unshelved).length;
 
   return { plan: { source, rows }, counts };
 }

@@ -94,6 +94,30 @@ export function updateLogEntry(
   }
 }
 
+// Bulk edit for the repair pass: one read-modify-write of the log, never
+// one per row. Returns how many entries actually changed genre.
+export function updateLogEntries(
+  changes: Array<{ id: string; genre: GenreId }>
+): number {
+  if (changes.length === 0) return 0;
+  try {
+    const genreById = new Map(changes.map((c) => [c.id, c.genre]));
+    const log = loadLog();
+    let changed = 0;
+    const next = log.map((e) => {
+      const genre = genreById.get(e.id);
+      if (genre === undefined || e.genre === genre) return e;
+      changed++;
+      return { ...e, genre };
+    });
+    if (changed === 0) return 0;
+    window.localStorage.setItem(LOG_KEY, JSON.stringify(next));
+    return changed;
+  } catch {
+    return 0;
+  }
+}
+
 // Returns the removed entry so the caller can adjust player counts.
 export function removeLogEntry(id: string): LogEntry | null {
   try {
@@ -219,6 +243,23 @@ export function addToStackBulk(entries: StackEntry[]): void {
 export function removeFromStack(id: string): void {
   try {
     const stack = loadStack().filter((e) => e.id !== id);
+    window.localStorage.setItem(STACK_KEY, JSON.stringify(stack));
+  } catch {
+    // Storage refused; the session still works.
+  }
+}
+
+// Cover backfill for imported entries: one read-modify-write per flush.
+export function updateStackEntries(
+  changes: Array<{ id: string; coverUrl: string | null }>
+): void {
+  if (changes.length === 0) return;
+  try {
+    const coverById = new Map(changes.map((c) => [c.id, c.coverUrl]));
+    const stack = loadStack().map((e) => {
+      const coverUrl = coverById.get(e.id);
+      return coverUrl === undefined ? e : { ...e, coverUrl };
+    });
     window.localStorage.setItem(STACK_KEY, JSON.stringify(stack));
   } catch {
     // Storage refused; the session still works.

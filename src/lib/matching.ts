@@ -24,6 +24,14 @@ export function matchKey(title: string, author: string): string {
   return `${normalize(title)}::${authorKey(author)}`;
 }
 
+// Goodreads titles carry series suffixes — "Dune (Dune, #1)" — that block
+// pool, catalog, and dedupe matching against bare-title records. Stripping
+// the trailing parenthetical recovers the bare title; a title that is only
+// a parenthetical keeps its original form.
+export function stripSeriesSuffix(title: string): string {
+  return title.replace(/\s*\([^)]*\)\s*$/, "").trim() || title.trim();
+}
+
 // 32-bit FNV-1a, rendered as eight hex digits. Deterministic, so an
 // import without source ids produces stable book ids that collide safely
 // on re-import.

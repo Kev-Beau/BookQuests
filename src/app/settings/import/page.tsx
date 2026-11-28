@@ -5,6 +5,7 @@ import Link from "next/link";
 import TabBar from "@/components/nav/TabBar";
 import RadarChart from "@/components/profile/RadarChart";
 import { CLASSES } from "@/data/classes";
+import type { MatchProgress } from "@/lib/genre-lookup";
 import {
   applyImportPlan,
   buildImportPlan,
@@ -14,7 +15,7 @@ import {
   type ImportSummary,
 } from "@/lib/import";
 
-type View = "choose" | "preview" | "importing" | "done";
+type View = "choose" | "matching" | "preview" | "importing" | "done";
 
 const SOURCE_LABEL = {
   goodreads: "Goodreads",
@@ -29,6 +30,7 @@ export default function ImportPage() {
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [matchProgress, setMatchProgress] = useState<MatchProgress | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -44,13 +46,17 @@ export default function ImportPage() {
     }
     try {
       const text = await file.text();
-      const built = buildImportPlan(text);
+      setView("matching");
+      setMatchProgress(null);
+      const built = await buildImportPlan(text, setMatchProgress);
       if (built.plan.rows.length === 0) {
         setError(
-          "Nothing new to bring in — every book in that file is already on your shelves."
+          "Nothing new to bring in — every book in that file is already in your library."
         );
+        setView("choose");
         return;
       }
+      setMatchProgress(null);
       setPlan(built.plan);
       setCounts(built.counts);
       setView("preview");
@@ -60,6 +66,7 @@ export default function ImportPage() {
           ? e.message
           : "That file couldn't be read. Try re-exporting it from the site."
       );
+      setView("choose");
     }
   }
 
@@ -73,7 +80,7 @@ export default function ImportPage() {
       setView("done");
     } catch {
       setError(
-        "Something went wrong partway through. Your shelves are safe — try again and already-imported books will be skipped."
+        "Something went wrong partway through. Your library is safe — try again and already-imported books will be skipped."
       );
       setView("choose");
     }
@@ -108,6 +115,34 @@ export default function ImportPage() {
         />
       )}
 
+      {view === "matching" && (
+        <div className="mt-12 flex flex-col items-center gap-4 text-center">
+          <p
+            aria-live="polite"
+            className="font-display text-2xl font-semibold text-ink"
+          >
+            Matching your books…
+          </p>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-line">
+            <div
+              className="h-full rounded-full bg-forest transition-all duration-200"
+              style={{
+                width: matchProgress
+                  ? `${Math.round(
+                      (matchProgress.done / matchProgress.total) * 100
+                    )}%`
+                  : "10%",
+              }}
+            />
+          </div>
+          <p className="text-sm text-muted">
+            {matchProgress
+              ? `Matching ${matchProgress.total} books against the catalog… ${matchProgress.done} of ${matchProgress.total}`
+              : "Matching your books against the catalog…"}
+          </p>
+        </div>
+      )}
+
       {view === "preview" && plan && counts && (
         <PreviewView
           plan={plan}
@@ -126,7 +161,7 @@ export default function ImportPage() {
             aria-live="polite"
             className="font-display text-2xl font-semibold text-ink"
           >
-            Bringing your shelf home…
+            Importing your history…
           </p>
           <div className="h-2 w-full overflow-hidden rounded-full bg-line">
             <div
@@ -181,8 +216,8 @@ function ChooseView({
       <p className="text-center text-sm leading-6 text-muted">
         Your reading life didn&apos;t start here. Export your library from
         Goodreads or StoryGraph, drop the file below, and every finished
-        book, rating, and set-down counts on your shelves — with the XP and
-        affinity it always deserved.
+        book, rating, and DNF counts toward your stats, XP, and genre
+        affinities.
       </p>
       <div
         role="button"
@@ -258,7 +293,7 @@ function PreviewView({
             )}
           </li>
           <li className="text-ink">
-            <span className="font-semibold">{counts.dnf}</span> set down
+            <span className="font-semibold">{counts.dnf}</span> didn&apos;t finish
           </li>
           <li className="text-ink">
             <span className="font-semibold">{counts.toRead}</span> to the stack
@@ -268,8 +303,8 @@ function PreviewView({
           </li>
           {counts.duplicates > 0 && (
             <li className="text-muted">
-              {n(counts.duplicates, "duplicate")} skipped — already on your
-              shelves
+              {n(counts.duplicates, "duplicate")} skipped — already in your
+              library
             </li>
           )}
           {counts.unknownShelf > 0 && (
@@ -280,13 +315,14 @@ function PreviewView({
         </ul>
         {counts.unshelved > 0 && (
           <p className="mt-3 text-xs leading-5 text-muted">
-            {n(counts.unshelved, "book")} couldn&apos;t be matched to a shelf
-            and lands on Literary for now — move them later from the Library.
+            {n(counts.unshelved, "book")} couldn&apos;t be matched to a genre
+            and defaults to Literary for now — move them later from the
+            Library.
           </p>
         )}
         {counts.overCap && (
           <p className="mt-3 text-xs leading-5 text-gold">
-            This export is larger than the ledger&apos;s 2000 entries, so
+            This export is larger than the log&apos;s 2000 entries, so
             only the newest books will land.
           </p>
         )}
@@ -315,7 +351,8 @@ function PreviewView({
         {confirm ? (
           <>
             <p className="text-center text-sm font-semibold text-gold">
-              Bring it all in? Your shelves, XP, and affinities will change.
+              Import everything? Your library, XP, and genre affinities will
+              change.
             </p>
             <button onClick={onRun} className="btn-primary">
               Yes, import my history
@@ -353,7 +390,7 @@ function DoneView({ summary }: { summary: ImportSummary }) {
         {SOURCE_LABEL[summary.source]}
       </p>
       <h2 className="font-display text-4xl font-semibold leading-tight text-ink">
-        Your history is home.
+        Import complete.
       </h2>
       <div className="w-full max-w-sm rounded-xl border border-gold/30 bg-surface p-4">
         <ul className="space-y-1.5">
@@ -370,12 +407,14 @@ function DoneView({ summary }: { summary: ImportSummary }) {
           </li>
           {summary.evolvedTo && (
             <li className="text-sm font-semibold leading-6 text-gold">
-              Your class evolved into {CLASSES[summary.evolvedTo].name}.
+              Your reading profile is now {CLASSES[summary.evolvedTo].name}.
             </li>
           )}
-          {summary.questLines.map((line, i) => (
+          {summary.questLines.map((event, i) => (
             <li key={i} className="text-sm leading-6 text-ink">
-              {line}
+              {event.kind === "quest"
+                ? `Quest complete: ${event.title}. ${event.detail}.`
+                : `Achievement earned: ${event.title}. ${event.detail}`}
             </li>
           ))}
         </ul>
@@ -393,7 +432,7 @@ function DoneView({ summary }: { summary: ImportSummary }) {
       </div>
       <div className="mt-2 flex flex-col items-center gap-3">
         <Link href="/profile" className="btn-primary">
-          View your sheet
+          View your profile
         </Link>
         <Link
           href="/settings"

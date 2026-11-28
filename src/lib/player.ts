@@ -12,7 +12,7 @@ import {
   type GenreId,
 } from "@/data/classes";
 import type { ReadingTrack, TraitId } from "@/data/quiz";
-import { loadLog } from "@/lib/library";
+import { loadLog, type LogEntry } from "@/lib/library";
 import { familyScores, type QuizResult } from "@/lib/scoring";
 import { levelFromXp, rankFor, xpForBook } from "@/lib/xp";
 
@@ -182,7 +182,7 @@ export function describeEvent(event: PlayerEvent): string {
     case "lean-shift":
       return `Lean shifted to ${GENRES[event.lean].name}.`;
     case "class-evolved":
-      return `Your class evolved into ${CLASSES[event.classId].name}.`;
+      return `Your reading profile is now ${CLASSES[event.classId].name}.`;
   }
 }
 
@@ -231,6 +231,49 @@ function strongestGenreIn(
   return best;
 }
 
+// Class evolution, with hysteresis so it stays a rare, meaningful event.
+// Mutates `next` in place and appends to `events`; shared by the live
+// finished-book path and the log-rebuild repair pass.
+function evolveClass(next: PlayerState, events: PlayerEvent[]): void {
+  const scores = combinedAffinities(next);
+  if (next.classId === "wayfarer") {
+    let exit: FamilyId | null = null;
+    let exitBooks = 0;
+    for (const family of Object.keys(CLASSES) as FamilyId[]) {
+      if (family === "wayfarer") continue;
+      const books = Object.keys(GENRES)
+        .map((g) => GENRES[g as GenreId])
+        .filter((g) => g.family === family)
+        .reduce((sum, g) => sum + (next.booksByGenre[g.id] ?? 0), 0);
+      if (books >= WAYFARIER_EXIT && books > exitBooks) {
+        exit = family;
+        exitBooks = books;
+      }
+    }
+    if (exit) {
+      next.classId = exit;
+      events.push({ type: "class-evolved", classId: exit });
+    }
+  } else {
+    let challenger: FamilyId | null = null;
+    let challengerScore = -1;
+    for (const family of Object.keys(CLASSES) as FamilyId[]) {
+      if (family === next.classId || family === "wayfarer") continue;
+      if (scores[family] > challengerScore) {
+        challenger = family;
+        challengerScore = scores[family];
+      }
+    }
+    if (
+      challenger &&
+      scores[challenger] >= scores[next.classId] + EVOLUTION_MARGIN
+    ) {
+      next.classId = challenger;
+      events.push({ type: "class-evolved", classId: challenger });
+    }
+  }
+}
+
 export function applyFinishedBook(
   state: PlayerState,
   genre: GenreId,
@@ -275,43 +318,53 @@ export function applyFinishedBook(
   }
 
   // Class evolution, with hysteresis so it stays a rare, meaningful event.
-  const scores = combinedAffinities(next);
-  if (next.classId === "wayfarer") {
-    let exit: FamilyId | null = null;
-    let exitBooks = 0;
-    for (const family of Object.keys(CLASSES) as FamilyId[]) {
-      if (family === "wayfarer") continue;
-      const books = Object.keys(GENRES)
-        .map((g) => GENRES[g as GenreId])
-        .filter((g) => g.family === family)
-        .reduce((sum, g) => sum + (next.booksByGenre[g.id] ?? 0), 0);
-      if (books >= WAYFARIER_EXIT && books > exitBooks) {
-        exit = family;
-        exitBooks = books;
-      }
-    }
-    if (exit) {
-      next.classId = exit;
-      events.push({ type: "class-evolved", classId: exit });
-    }
-  } else {
-    let challenger: FamilyId | null = null;
-    let challengerScore = -1;
-    for (const family of Object.keys(CLASSES) as FamilyId[]) {
-      if (family === next.classId || family === "wayfarer") continue;
-      if (scores[family] > challengerScore) {
-        challenger = family;
-        challengerScore = scores[family];
-      }
-    }
-    if (
-      challenger &&
-      scores[challenger] >= scores[next.classId] + EVOLUTION_MARGIN
-    ) {
-      next.classId = challenger;
-      events.push({ type: "class-evolved", classId: challenger });
-    }
+  evolveClass(next, events);
+
+  return { state: next, events };
+}
+
+// Repair pass: rebuild genre counts and votes from the finished log, as
+// though every book had been shelved correctly from the start. XP is
+// untouched; only the lean and the class can move. Entries the log lost to
+// the 2000-entry cap or erasure keep their counted books, voting the
+// default weight — the same orphan rule as the v1 migration.
+export function rebuildFromLog(
+  state: PlayerState,
+  finished: LogEntry[]
+): { state: PlayerState; events: PlayerEvent[] } {
+  const events: PlayerEvent[] = [];
+  const next: PlayerState = {
+    ...state,
+    booksByGenre: { ...state.booksByGenre },
+    affinityByGenre: { ...state.affinityByGenre },
+  };
+
+  const rebuilt = {} as Record<GenreId, number>;
+  for (const genre of Object.keys(GENRES) as GenreId[]) {
+    rebuilt[genre] = 0;
+    next.booksByGenre[genre] = 0;
+    next.affinityByGenre[genre] = 0;
+  }
+  for (const entry of finished) {
+    rebuilt[entry.genre] = (rebuilt[entry.genre] ?? 0) + 1;
+    next.booksByGenre[entry.genre] = (next.booksByGenre[entry.genre] ?? 0) + 1;
+    next.affinityByGenre[entry.genre] =
+      (next.affinityByGenre[entry.genre] ?? 0) + weightFor(entry.rating);
   }
 
+  for (const genre of Object.keys(GENRES) as GenreId[]) {
+    const orphans = Math.max(0, (state.booksByGenre[genre] ?? 0) - rebuilt[genre]);
+    next.booksByGenre[genre] += orphans;
+    next.affinityByGenre[genre] += orphans * BOOK_AFFINITY_WEIGHT;
+  }
+
+  // Same lean rule as applyFinishedBook; a wayfarer has no lean to shift.
+  const lean = strongestGenreIn(next, next.classId);
+  if (lean && lean !== next.lean) {
+    next.lean = lean;
+    events.push({ type: "lean-shift", lean });
+  }
+
+  evolveClass(next, events);
   return { state: next, events };
 }

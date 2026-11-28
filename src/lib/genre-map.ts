@@ -10,7 +10,7 @@ import type { GenreId } from "@/data/classes";
 const CATEGORY_RULES: Array<{ genre: GenreId; keywords: string[] }> = [
   {
     genre: "scifi",
-    keywords: ["science fiction", "space opera", "cyberpunk", "dystopian", "sci-fi"],
+    keywords: ["science fiction", "space opera", "cyberpunk", "dystopian", "sci-fi", "scifi"],
   },
   { genre: "fantasy", keywords: ["fantasy", "dragons", "magic"] },
   {
@@ -44,9 +44,13 @@ const CATEGORY_RULES: Array<{ genre: GenreId; keywords: string[] }> = [
     genre: "science",
     keywords: ["science", "physics", "biology", "astronomy", "nature"],
   },
+  // Historical fiction descriptions hit history TEXT words like
+  // "century" and "roman", so the category entry sits before history's:
+  // roster order breaks ties and historical must win them.
+  { genre: "historical", keywords: ["historical", "historical fiction"] },
   {
     genre: "history",
-    keywords: ["history", "historical", "ancient", "medieval", "military"],
+    keywords: ["history", "ancient", "medieval", "military"],
   },
   { genre: "literary", keywords: ["literary", "classics", "poetry", "short stories"] },
   {
@@ -103,6 +107,10 @@ const TEXT_RULES: Array<{ genre: GenreId; keywords: string[] }> = [
   {
     genre: "science",
     keywords: ["quantum", "evolution", "cosmos", "universe", "neuron", "scientist", "astronaut", "physics", "brain"],
+  },
+  {
+    genre: "historical",
+    keywords: ["historical fiction", "historical novel"],
   },
   {
     genre: "history",

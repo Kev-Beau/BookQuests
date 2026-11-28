@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import TabBar from "@/components/nav/TabBar";
+import { CLASSES } from "@/data/classes";
+import type { MatchProgress } from "@/lib/genre-lookup";
+import { loadPlayer } from "@/lib/player";
+import { remapAutoGenres } from "@/lib/remap";
 import {
   loadProgressMode,
   saveProgressMode,
@@ -32,6 +36,13 @@ export default function SettingsPage() {
   const [ready, setReady] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [cleared, setCleared] = useState(false);
+  const [repairState, setRepairState] = useState<
+    "idle" | "running" | "done" | "error"
+  >("idle");
+  const [repairMessage, setRepairMessage] = useState<string | null>(null);
+  const [repairProgress, setRepairProgress] = useState<MatchProgress | null>(
+    null
+  );
 
   useEffect(() => {
     setProgressMode(loadProgressMode());
@@ -74,6 +85,32 @@ export default function SettingsPage() {
     window.location.href = "/";
   }
 
+  async function runRepair() {
+    setRepairState("running");
+    setRepairProgress(null);
+    setRepairMessage(null);
+    const currentFamily = loadPlayer()?.classId ?? "dreamer";
+    try {
+      const summary = await remapAutoGenres(setRepairProgress);
+      if (summary.changed > 0) {
+        const family = summary.evolvedTo ?? currentFamily;
+        setRepairMessage(
+          `${summary.changed} of ${summary.checked} books re-mapped. Your reading profile is now ${CLASSES[family].name}.`
+        );
+      } else if (summary.unresolved > 0) {
+        setRepairMessage(
+          `${summary.checked} books checked; ${summary.unresolved} still need the catalog — try again when you're online.`
+        );
+      } else {
+        setRepairMessage(`All ${summary.checked} books already match.`);
+      }
+      setRepairState("done");
+    } catch {
+      setRepairMessage("Something went wrong. Nothing was changed.");
+      setRepairState("error");
+    }
+  }
+
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-28 pt-10">
       <p className="mb-2 text-center font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
@@ -113,9 +150,9 @@ export default function SettingsPage() {
 
           <Section title="Your history">
             <p className="text-sm leading-6 text-muted">
-              Bring your Goodreads or StoryGraph shelf home. One CSV file,
-              and your years of reading count on the shelves, the ledger,
-              and the web.
+              Bring your Goodreads or StoryGraph history into Bookquests. One
+              CSV file, and your years of reading count toward your library,
+              log, and genre stats.
             </p>
             <Link
               href="/settings/import"
@@ -123,6 +160,39 @@ export default function SettingsPage() {
             >
               Import a CSV export
             </Link>
+            <p className="mt-3 text-sm leading-6 text-muted">
+              Re-run genre matching on imported books and rebuild your genre
+              stats. Your card may change.
+            </p>
+            {repairState === "running" ? (
+              <button
+                disabled
+                aria-live="polite"
+                className="mt-2 inline-block text-sm text-muted"
+              >
+                Re-checking…
+                {repairProgress
+                  ? ` ${repairProgress.done}/${repairProgress.total}`
+                  : ""}
+              </button>
+            ) : (
+              <button
+                onClick={runRepair}
+                className="mt-2 inline-block text-sm text-gold underline-offset-4 hover:underline"
+              >
+                Re-check auto-mapped genres
+              </button>
+            )}
+            {(repairState === "done" || repairState === "error") &&
+              repairMessage && (
+                <p
+                  className={`mt-2 text-sm leading-6 ${
+                    repairState === "error" ? "text-gold" : "text-ink"
+                  }`}
+                >
+                  {repairMessage}
+                </p>
+              )}
           </Section>
 
           <Section title="Account">
@@ -153,13 +223,13 @@ export default function SettingsPage() {
 
           <Section title="Danger zone">
             <p className="text-sm leading-6 text-muted">
-              This erases your card, shelves, ledger, and reading history
+              This erases your profile, library, log, and reading history
               from this device. Your Supabase account (if you have one) is
               not deleted.
             </p>
             {cleared ? (
               <p className="mt-3 text-sm text-gold">
-                Cleared. Redirecting to the door.
+                Cleared. Redirecting to home.
               </p>
             ) : confirmClear ? (
               <div className="mt-3">
@@ -197,7 +267,7 @@ export default function SettingsPage() {
             </p>
             <p className="mt-2 text-xs leading-5 text-muted">
               Book data from the Google Books API. Pool jackets curated by
-              hand. 180 books across 15 shelves.
+              hand. 180 books across 15 genres.
             </p>
           </Section>
         </div>
@@ -205,7 +275,7 @@ export default function SettingsPage() {
 
       <div className="mt-10 flex flex-col items-center gap-3">
         <Link href="/" className="text-muted underline-offset-4 hover:underline">
-          Back to the door
+          Back to home
         </Link>
       </div>
       <TabBar />
