@@ -59,7 +59,7 @@ export default function CharacterSheet() {
   if (!loaded) {
     return (
       <div className="flex flex-1 items-center justify-center">
-        <p className="text-lg text-muted">Opening the sheet.</p>
+        <p className="text-lg text-muted">Loading.</p>
       </div>
     );
   }
@@ -68,20 +68,20 @@ export default function CharacterSheet() {
     return (
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5 px-6 py-16 text-center">
         <p className="font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
-          Character sheet
+          Profile
         </p>
         <h1 className="font-display text-5xl font-semibold text-ink">
-          The sheet is blank.
+          Your profile is blank.
         </h1>
         <p className="max-w-sm text-lg leading-8 text-muted">
-          The library has not named you yet. The naming takes about three
-          minutes, and every answer stays yours.
+          You haven&apos;t taken the quiz yet. It takes about three minutes,
+          and your answers stay on your device.
         </p>
         <Link href="/quiz" className="btn-primary mt-2">
-          Begin the naming
+          Take the quiz
         </Link>
         <Link href="/" className="text-muted underline-offset-4 hover:underline">
-          Back to the door
+          Back to home
         </Link>
       </div>
     );
@@ -90,7 +90,7 @@ export default function CharacterSheet() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pb-28 pt-10">
       <p className="mb-4 text-center font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
-        Character sheet
+        Profile
       </p>
 
       <ClassCard
@@ -115,7 +115,7 @@ export default function CharacterSheet() {
           Log a finished book
         </Link>
         <Link href="/quiz" className="text-muted underline-offset-4 hover:underline">
-          Walk the shelves again
+          Retake the quiz
         </Link>
       </div>
       {favPickerOpen && (
@@ -170,7 +170,7 @@ function FavoritePicker({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-baseline justify-between">
-          <h2 className="font-display text-xl font-semibold text-ink">
+          <h2 className="font-display text-2xl font-semibold text-ink">
             Choose your favorites
           </h2>
           <button
@@ -182,7 +182,7 @@ function FavoritePicker({
           </button>
         </div>
         <p className="mt-1 text-sm text-muted">
-          Pick up to five finished books for your card. {draft.length} of{" "}
+          Pick up to five finished books for your profile. {draft.length} of{" "}
           {FAVORITE_MAX} chosen.
         </p>
 

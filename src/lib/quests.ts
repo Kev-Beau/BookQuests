@@ -177,10 +177,17 @@ function checkAchievements(): { earned: string[] } {
   return { earned };
 }
 
+// Structured payout events, so callers can toast, animate, or list them.
+export interface QuestEvent {
+  kind: "quest" | "achievement";
+  title: string;
+  detail: string;
+}
+
 // Evaluate once per trigger (log confirm, home mount). Pays out each quest
-// and achievement exactly once, awards XP, and returns display lines.
-export function evaluateQuests(): string[] {
-  const lines: string[] = [];
+// and achievement exactly once, awards XP, and returns the payout events.
+export function evaluateQuests(): QuestEvent[] {
+  const lines: QuestEvent[] = [];
   const store = loadStore();
   const now = new Date();
   const today = dayKey(now);
@@ -200,15 +207,21 @@ export function evaluateQuests(): string[] {
     if (state.done && !store.dailyDone.includes(state.quest.id)) {
       store.dailyDone.push(state.quest.id);
       xpGain += state.quest.xp;
-      lines.push(`Quest complete: ${state.quest.title}. +${state.quest.xp} XP.`);
+      lines.push({
+        kind: "quest",
+        title: state.quest.title,
+        detail: `+${state.quest.xp} XP`,
+      });
     }
   }
   if (board.weekly.done && !store.weeklyDone.includes(board.weekly.quest.id)) {
     store.weeklyDone.push(board.weekly.quest.id);
     xpGain += board.weekly.quest.xp;
-    lines.push(
-      `Quest complete: ${board.weekly.quest.title}. +${board.weekly.quest.xp} XP.`
-    );
+    lines.push({
+      kind: "quest",
+      title: board.weekly.quest.title,
+      detail: `+${board.weekly.quest.xp} XP`,
+    });
   }
 
   const { earned } = checkAchievements();
@@ -216,7 +229,8 @@ export function evaluateQuests(): string[] {
     if (!store.achievements.includes(id)) {
       store.achievements.push(id);
       const def = ACHIEVEMENTS.find((a) => a.id === id);
-      if (def) lines.push(`Achievement earned: ${def.title}. ${def.copy}`);
+      if (def)
+        lines.push({ kind: "achievement", title: def.title, detail: def.copy });
     }
   }
 

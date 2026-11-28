@@ -54,7 +54,7 @@ export default function DevLedgerPage() {
   if (!ready || !player) {
     return (
       <main className="flex flex-1 items-center justify-center">
-        <p className="text-lg text-muted">Opening the ledger.</p>
+        <p className="text-lg text-muted">Loading.</p>
       </main>
     );
   }
@@ -69,7 +69,7 @@ export default function DevLedgerPage() {
           Dev harness
         </p>
         <h1 className="mt-2 font-display text-3xl font-semibold text-ink">
-          The ledger
+          The log
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted">
           Temporary. Simulates finishing books so the engine can be watched
@@ -124,7 +124,7 @@ export default function DevLedgerPage() {
       {log.length > 0 && (
         <div className="mt-6 rounded-xl border border-gold/30 bg-surface p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted">
-            Ledger events
+            Log events
           </p>
           <ul className="mt-2 space-y-1.5">
             {log.map((line, i) => (
@@ -141,13 +141,13 @@ export default function DevLedgerPage() {
           onClick={reset}
           className="rounded-full border border-line px-5 py-2 text-sm text-muted hover:border-gold hover:text-ink"
         >
-          Reset the ledger
+          Reset the log
         </button>
         <Link href="/profile" className="text-muted underline-offset-4 hover:underline">
-          View your sheet
+          View your profile
         </Link>
         <Link href="/" className="text-muted underline-offset-4 hover:underline">
-          Back to the door
+          Back to home
         </Link>
       </div>
     </main>

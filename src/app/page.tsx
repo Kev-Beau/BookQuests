@@ -18,9 +18,9 @@ function Door() {
           Every reader has a type, come find yours!
         </h1>
         <p className="mt-4 text-lg leading-8 text-muted">
-          Bookquests is a reading tracker that treats your taste like a
-          character sheet. A short quiz names you to one of six classes, and
-          every book you finish keeps that card honest.
+          Bookquests is a reading tracker that maps your reading taste across
+          genres. A short quiz gives you one of six reading profiles, and
+          every book you finish keeps that profile honest.
         </p>
       </div>
 
@@ -33,8 +33,8 @@ function Door() {
           across every genre.
         </Feature>
         <Feature tint={FAMILY_TINTS.heartweaver} title="Curated suggestions">
-          Based on your personality. Tell the front desk your mood, and it
-          picks from curated shelves.
+          Based on your personality. Tell it your mood, and it picks from a
+          curated library.
         </Feature>
         <Feature
           tint={FAMILY_TINTS.cultivator}
@@ -50,7 +50,7 @@ function Door() {
           href="/auth"
           className="text-sm text-muted underline-offset-4 hover:underline"
         >
-          Already named? Sign in
+          Already have an account? Sign in
         </Link>
       </div>
     </main>
@@ -68,8 +68,8 @@ function Feature({
 }) {
   return (
     <div>
-      <h2 className="font-semibold text-ink">{title}</h2>
-      <p className="mt-0.5 text-sm leading-6 text-muted">{children}</p>
+      <h2 className="text-2xl font-semibold text-ink">{title}</h2>
+      <p className="mt-1 text-base leading-7 text-muted">{children}</p>
       <div
         aria-hidden
         className="mx-auto mt-3 h-0.5 w-20 rounded-full"
@@ -93,7 +93,7 @@ export default function Home() {
   if (named === null) {
     return (
       <main className="flex flex-1 items-center justify-center">
-        <p className="text-lg text-muted">Opening the library.</p>
+        <p className="text-lg text-muted">Loading.</p>
       </main>
     );
   }

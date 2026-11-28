@@ -6,13 +6,14 @@ import { useSearchParams } from "next/navigation";
 import { cloudConfigured, supabase } from "@/lib/supabase";
 import { syncOnLogin } from "@/lib/cloud";
 import { QUIZ_RESULT_KEY } from "@/lib/player";
+import { CLASSES, type FamilyId } from "@/data/classes";
 
 export default function AuthPage() {
   return (
     <Suspense
       fallback={
         <main className="flex flex-1 items-center justify-center">
-          <p className="text-lg text-muted">Opening the front desk.</p>
+          <p className="text-lg text-muted">Loading.</p>
         </main>
       }
     >
@@ -34,7 +35,14 @@ function AuthForm() {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submitSignIn(e: React.FormEvent) {
+  // Network failures from Supabase surface as raw "Failed to fetch".
+  function friendlyAuthError(message: string): string {
+    return /failed to fetch/i.test(message)
+      ? "Can't reach the shelves right now. Check your connection and try again."
+      : message;
+  }
+
+async function submitSignIn(e: React.FormEvent) {
     e.preventDefault();
     if (!supabase) {
       setError("The cloud is not configured on this device.");
@@ -48,9 +56,12 @@ function AuthForm() {
         password,
       });
       if (error) {
-        setError(error.message);
+        setError(friendlyAuthError(error.message));
       } else {
-        await syncOnLogin();
+        // Signed in — sync is best-effort and must not block login.
+        try {
+          await syncOnLogin();
+        } catch {}
         window.location.href = "/";
       }
     } catch {
@@ -73,19 +84,23 @@ function AuthForm() {
         },
       });
       if (error) {
-        setError(error.message);
+        setError(friendlyAuthError(error.message));
         setStep(1);
         return;
       }
       if (!data.session) {
         setNotice(
-          `Account created! We sent a confirmation link to ${email}. Click it, then sign in — your card will be waiting.`
+          `Account created! We sent a confirmation link to ${email}. Click it, then sign in — your profile will be waiting.`
         );
         setMode("signin");
         setStep(1);
         return;
       }
-      await syncOnLogin();
+      // Account created and session stored — sync is best-effort and must
+      // not leave the user stranded here while actually logged in.
+      try {
+        await syncOnLogin();
+      } catch {}
       window.location.href = "/";
     } catch {
       setError("Something went wrong. Try again.");
@@ -104,7 +119,7 @@ function AuthForm() {
           Supabase keys are missing from this device's environment.
         </p>
         <Link href="/" className="text-muted underline-offset-4 hover:underline">
-          Back to the door
+          Back to home
         </Link>
       </main>
     );
@@ -115,13 +130,13 @@ function AuthForm() {
     return (
       <main className="mx-auto w-full max-w-md px-4 pb-28 pt-16">
         <p className="mb-2 text-center font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
-          The front desk
+          Account
         </p>
         <h1 className="text-center font-display text-3xl font-semibold text-ink">
           Sign in
         </h1>
         <p className="mt-2 text-center text-sm leading-6 text-muted">
-          Your shelves, stacks, and sheet are waiting where you left them.
+          Your library and reading stats are waiting where you left them.
         </p>
 
         <form onSubmit={submitSignIn} autoComplete="on" className="mt-8 space-y-4">
@@ -165,7 +180,7 @@ function AuthForm() {
             New here? Create an account
           </button>
           <Link href="/" className="text-muted underline-offset-4 hover:underline">
-            Back to the door
+            Back to home
           </Link>
         </div>
       </main>
@@ -198,31 +213,31 @@ function AuthForm() {
           maxLength={30}
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="What should the shelves call you?"
+          placeholder="What should we call you?"
           className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-lg text-ink outline-none placeholder:text-muted/60 focus:border-gold"
         />
       </div>
 
       <div className="mt-6">
         <p className="mb-2 text-center text-[11px] uppercase tracking-wide text-muted">
-          Your card so far
+          Your profile so far
         </p>
         <div className="rounded-2xl border border-line bg-surface p-4 text-center">
           {named ? (
             <p className="font-display text-lg font-semibold text-ink">
-              {named.charAt(0).toUpperCase() + named.slice(1)}
+              {CLASSES[named as FamilyId]?.name}
             </p>
           ) : (
             <p className="font-display text-lg font-semibold text-ink">
-              Your card awaits its name
+              Take the quiz to fill your profile
             </p>
           )}
           <p className="mt-1 text-sm text-muted">
             {displayName || "Your display name"}
           </p>
           <p className="mt-2 text-xs leading-5 text-muted">
-            Finish the quiz inside and this card fills with your class,
-            level, and shelf stats.
+            Finish the quiz inside and this card fills with your reading
+            profile, level, and stats.
           </p>
         </div>
       </div>
@@ -250,13 +265,13 @@ function AuthForm() {
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-28 pt-16">
       <p className="mb-2 text-center font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
-        The front desk
+        Account
       </p>
       <h1 className="text-center font-display text-3xl font-semibold text-ink">
         Create an account
       </h1>
       <p className="mt-2 text-center text-sm leading-6 text-muted">
-        Free, and it keeps your shelves on every device you sign in from.
+        Free, and it keeps your library on every device you sign in from.
       </p>
 
       {step === 1 && (
@@ -296,7 +311,7 @@ function AuthForm() {
               Already have an account? Sign in
             </button>
             <Link href="/" className="text-muted underline-offset-4 hover:underline">
-              Back to the door
+              Back to home
             </Link>
           </div>
         </div>

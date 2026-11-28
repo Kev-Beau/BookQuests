@@ -78,7 +78,7 @@ export default function StatsSections({
       </div>
       <div className="mt-2 grid grid-cols-3 gap-2 text-center">
         <Tile tint={tint} value={avgRating ? avgRating.toFixed(1) : "–"} label="avg rating" />
-        <Tile tint={tint} value={String(dnfCount)} label="set down" />
+        <Tile tint={tint} value={String(dnfCount)} label="DNF" />
         <Tile tint={tint} value={longest ? String(longest.pages) : "–"} label="longest" />
       </div>
       {longest && (
@@ -88,7 +88,7 @@ export default function StatsSections({
       )}
 
       <section className="mt-10">
-        <h2 className="font-display text-xl font-semibold text-ink">
+        <h2 className="font-display text-2xl font-semibold text-ink">
           Finished by month
         </h2>
         <div className="mt-4 flex h-32 items-end gap-2">
@@ -111,8 +111,8 @@ export default function StatsSections({
       </section>
 
       <section className="mt-10">
-        <h2 className="font-display text-xl font-semibold text-ink">
-          Finished by shelf
+        <h2 className="font-display text-2xl font-semibold text-ink">
+          Finished by genre
         </h2>
         <div className="mt-4 space-y-3">
           {shelves.map(([genre, count]) => (
@@ -132,13 +132,13 @@ export default function StatsSections({
         </div>
         {shelves.length > 0 && (
           <p className="mt-3 text-xs text-muted">
-            You have finished on {shelves.length} of the 15 shelves.
+            You have finished on {shelves.length} of the 15 genres.
           </p>
         )}
       </section>
 
       <section className="mt-10">
-        <h2 className="font-display text-xl font-semibold text-ink">
+        <h2 className="font-display text-2xl font-semibold text-ink">
           Ratings
         </h2>
         <div className="mt-4 space-y-2">

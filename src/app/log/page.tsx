@@ -21,7 +21,8 @@ import {
   ensurePlayer,
   savePlayer,
 } from "@/lib/player";
-import { evaluateQuests } from "@/lib/quests";
+import { evaluateQuests, type QuestEvent } from "@/lib/quests";
+import QuestToasts from "@/components/home/QuestToasts";
 import TabBar from "@/components/nav/TabBar";
 
 interface SearchResult {
@@ -42,6 +43,10 @@ const RATING_LABELS = [
   "New favorite",
 ];
 
+// The done screen lists player XP lines alongside quest/achievement
+// payouts, so they ride the same shape with their own kind.
+type OutcomeEvent = QuestEvent | { kind: "xp"; title: string; detail: string };
+
 // The session key forces a full remount when the reader starts over, so
 // "Log another" always lands on a pristine search screen. The route
 // template remounts on every navigation entry as well.
@@ -50,7 +55,7 @@ export default function LogPage() {
     <Suspense
       fallback={
         <div className="flex flex-1 items-center justify-center">
-          <p className="text-lg text-muted">Opening the ledger.</p>
+          <p className="text-lg text-muted">Loading.</p>
         </div>
       }
     >
@@ -82,7 +87,7 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
   const [rating, setRating] = useState(3);
   const [genre, setGenre] = useState<GenreId | "">("");
   const [guessed, setGuessed] = useState(false);
-  const [outcome, setOutcome] = useState<{ events: string[]; dnf: boolean } | null>(null);
+  const [outcome, setOutcome] = useState<{ events: OutcomeEvent[]; dnf: boolean } | null>(null);
 
   // Arriving from the stack: open the logging screen for that book.
   useEffect(() => {
@@ -145,7 +150,7 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
       } else {
         setResults(data.results ?? []);
         if ((data.results ?? []).length === 0) {
-          setError("Nothing on that shelf. Try another spelling or a shorter title.");
+          setError("No results. Try another spelling or a shorter title.");
         }
       }
     } catch {
@@ -181,7 +186,7 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
     }
     if (!genre) {
       setError(null);
-      setPagesError("Pick the closest shelf for it.");
+      setPagesError("Pick the closest genre for it.");
       return;
     }
     const book: BookRecord = {
@@ -197,7 +202,7 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
     };
     saveBook(book);
     const date = new Date().toISOString();
-    let events: string[] = [];
+    let events: OutcomeEvent[] = [];
     if (status === "finished") {
       const player = ensurePlayer();
       // Books tracked through reading sessions already earned their pages
@@ -210,7 +215,11 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
         rating
       );
       savePlayer(result.state);
-      events = result.events.map(describeEvent);
+      events = result.events.map((e) => ({
+        kind: "xp" as const,
+        title: describeEvent(e),
+        detail: "",
+      }));
       addLogEntry({
         id: crypto.randomUUID(),
         bookId: book.id,
@@ -247,7 +256,7 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
     return (
       <main className="mx-auto w-full max-w-md px-4 pb-28 pt-10">
         <p className="mb-6 text-center font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
-          The ledger
+          The log
         </p>
         <div className="flex gap-4">
           {selected.coverUrl ? (
@@ -290,13 +299,13 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
                 status === "dnf" ? "border-gold bg-surface font-semibold" : "border-line bg-surface"
               }`}
             >
-              Set it down
+              Didn&apos;t finish
             </button>
           </div>
           <p className="mt-2 text-sm leading-6 text-muted">
             {status === "finished"
-              ? "A finish earns XP and votes on your shelves."
-              : "Setting a book down earns nothing and votes nothing. It just goes on the tried list."}
+              ? "A finish earns XP and counts toward your genre stats."
+              : "Not finishing earns nothing and votes nothing. The book just goes on your tried list."}
           </p>
         </div>
 
@@ -323,7 +332,7 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
               {RATING_LABELS[rating - 1]}
             </p>
             <p className="mt-1 text-center text-xs text-muted">
-              Ratings shape recommendations later, never the ledger.
+              Ratings shape recommendations later, never the log.
             </p>
           </div>
         )}
@@ -344,7 +353,7 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
 
         <div className="mt-6">
           <label className="mb-2 block text-sm font-semibold uppercase tracking-wide text-muted">
-            Shelf
+            Genre
           </label>
           <select
             value={genre}
@@ -354,7 +363,7 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
             }}
             className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-lg text-ink outline-none focus:border-gold"
           >
-            <option value="">Pick the closest shelf</option>
+            <option value="">Pick the closest genre</option>
             {Object.values(GENRES).map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
@@ -365,7 +374,7 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
             <p className="mt-2 text-sm text-muted">
               {guessed
                 ? "Guessed from the catalog. Correct it if it is wrong."
-                : "Sets which shelf gets your vote."}
+                : "Sets which genre gets your vote."}
             </p>
           )}
         </div>
@@ -393,26 +402,36 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5 px-6 pb-32 pt-16 text-center">
         <p className="font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
-          The ledger
+          The log
         </p>
         <h1 className="font-display text-4xl font-semibold leading-tight text-ink">
-          {outcome.dnf ? "Marked as set down." : "Recorded."}
+          {outcome.dnf ? "Marked as didn't finish." : "Recorded."}
         </h1>
         {outcome.dnf ? (
           <p className="max-w-sm text-lg leading-8 text-muted">
-            No XP and no vote. The book stays on your tried list, and the
-            shelves keep their opinion to themselves.
+            No XP and no vote. The book stays on your tried list.
           </p>
         ) : (
           <div className="w-full max-w-sm rounded-xl border border-gold/30 bg-surface p-4">
             <ul className="space-y-1.5">
-              {outcome.events.map((line, i) => (
+              {outcome.events.map((event, i) => (
                 <li key={i} className="text-sm leading-6 text-ink">
-                  {line}
+                  {event.kind === "quest"
+                    ? `Quest complete: ${event.title}. ${event.detail}.`
+                    : event.kind === "achievement"
+                      ? `Achievement earned: ${event.title}. ${event.detail}`
+                      : event.title}
                 </li>
               ))}
             </ul>
           </div>
+        )}
+        {outcome.events.some((e) => e.kind !== "xp") && (
+          <QuestToasts
+            events={outcome.events.filter(
+              (e): e is QuestEvent => e.kind !== "xp"
+            )}
+          />
         )}
         <div className="mt-2 flex flex-col items-center gap-3">
           <button onClick={onLogAnother} className="btn-primary">
@@ -426,7 +445,7 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
             }}
             className="text-muted underline-offset-4 hover:underline"
           >
-            View your sheet
+            View your profile
           </Link>
           <Link
             href="/"
@@ -436,7 +455,7 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
             }}
             className="text-muted underline-offset-4 hover:underline"
           >
-            Back to the door
+            Back to home
           </Link>
         </div>
         <TabBar />
@@ -447,7 +466,7 @@ function LogFlow({ onLogAnother }: { onLogAnother: () => void }) {
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-28 pt-10">
       <p className="mb-2 text-center font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
-        The ledger
+        The log
       </p>
       <h1 className="text-center font-display text-3xl font-semibold text-ink">
         What did you finish?

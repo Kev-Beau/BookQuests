@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import TabBar from "@/components/nav/TabBar";
@@ -16,6 +16,11 @@ import { loadBooks, loadLog } from "@/lib/library";
 import { cloudConfigured, supabase } from "@/lib/supabase";
 import { getCurrentUser, getLastSync, syncNow } from "@/lib/cloud";
 import Onboarding, { hasSeenOnboarding } from "@/components/home/Onboarding";
+import QuestCard from "@/components/home/QuestCard";
+import QuestToasts, { type ToastEvent } from "@/components/home/QuestToasts";
+import PollCard from "@/components/home/PollCard";
+import { SEED_POLLS } from "@/data/polls";
+import { loadVotes, saveVote, type VoteStore } from "@/lib/polls";
 import {
   addSession,
   loadProgressMode,
@@ -41,9 +46,19 @@ export default function Lobby() {
   const [lastSync, setLastSync] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [showTour, setShowTour] = useState(false);
+  const [questsOpen, setQuestsOpen] = useState(false);
+  const [pollsOpen, setPollsOpen] = useState(false);
+  const [votes, setVotes] = useState<VoteStore>({});
+  const [questEvents, setQuestEvents] = useState<ToastEvent[]>([]);
+  const questsHeaderRef = useRef<HTMLButtonElement | null>(null);
+  const pollsHeaderRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
+    // Catch up on pending payouts quietly; celebrations belong to the
+    // action that earned them (logging pages, finishing a book), not to
+    // landing on the page.
     evaluateQuests();
+    setVotes(loadVotes());
     setPlayer(ensurePlayer());
     setBoard(getQuestBoard());
     setReading(loadReading());
@@ -80,10 +95,49 @@ export default function Lobby() {
     window.location.href = "/";
   }
 
+  function vote(pollId: string, choice: 0 | 1) {
+    const updated = { ...votes, [pollId]: choice };
+    setVotes(updated);
+    saveVote(pollId, choice);
+  }
+
+  // Collapsing shrinks the page by the panel's height, which can push the
+  // reader past the new bottom and fling them to the top. Anchor the
+  // section header where it was instead.
+  function collapseAnchored(
+    ref: React.RefObject<HTMLButtonElement | null>,
+    setOpen: (open: boolean) => void
+  ) {
+    const el = ref.current;
+    if (!el) {
+      setOpen(false);
+      return;
+    }
+    const beforeTop = el.getBoundingClientRect().top;
+    setOpen(false);
+    requestAnimationFrame(() => {
+      const afterTop = el.getBoundingClientRect().top;
+      if (afterTop > beforeTop) {
+        window.scrollBy(0, afterTop - Math.max(beforeTop, 8));
+      }
+    });
+  }
+
+  function toggleQuests() {
+    if (questsOpen) collapseAnchored(questsHeaderRef, setQuestsOpen);
+    else setQuestsOpen(true);
+  }
+
+  function togglePolls() {
+    if (pollsOpen) collapseAnchored(pollsHeaderRef, setPollsOpen);
+    else setPollsOpen(true);
+  }
+
   function logPages(entry: ReadingEntry) {
     const raw = pageInputs[entry.id];
     const n = parseInt(raw ?? "", 10);
     if (isNaN(n) || n < 0) return;
+    const before = getQuestBoard();
     const safePages = Math.max(1, entry.pages);
     // The input marks the position you are on now, not a delta, so a
     // mistyped entry can be corrected by simply logging the truth.
@@ -103,16 +157,36 @@ export default function Lobby() {
       const player = ensurePlayer();
       player.xp += Math.max(1, Math.floor(gained / 10));
       savePlayer(player);
-      setBoard(getQuestBoard());
     }
     setReading(loadReading());
     setPageInputs((prev) => ({ ...prev, [entry.id]: "" }));
+    // Pages may have moved a quest: completions pay out here so the
+    // celebration fires the moment the pages are logged, and unfinished
+    // quests that gained ground get a quiet progress ping.
+    const completions = evaluateQuests();
+    const nextBoard = getQuestBoard();
+    setBoard(nextBoard);
+    const beforeStates = [...before.dailies, before.weekly];
+    const progress: ToastEvent[] = [];
+    for (const s of [...nextBoard.dailies, nextBoard.weekly]) {
+      const was = beforeStates.find((b) => b.quest.id === s.quest.id);
+      if (was && !s.done && s.progress > was.progress) {
+        progress.push({
+          kind: "progress",
+          title: s.quest.title,
+          detail: `${Math.min(s.progress, s.goal)} of ${s.goal}`,
+        });
+      }
+    }
+    if (completions.length > 0 || progress.length > 0) {
+      setQuestEvents([...completions, ...progress]);
+    }
   }
 
   if (!player || !board) {
     return (
       <div className="flex flex-1 items-center justify-center">
-        <p className="text-lg text-muted">Opening the library.</p>
+        <p className="text-lg text-muted">Loading.</p>
       </div>
     );
   }
@@ -122,6 +196,8 @@ export default function Lobby() {
   const levelStart = xpForLevel(level);
   const nextStart = xpForLevel(level + 1);
   const xpPct = Math.round(((player.xp - levelStart) / (nextStart - levelStart)) * 100);
+  const questStates = [...board.dailies, board.weekly];
+  const questsDone = questStates.filter((s) => s.done).length;
 
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-28 pt-10">
@@ -138,7 +214,7 @@ export default function Lobby() {
           href="/profile"
           className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-muted hover:border-gold"
         >
-          Your sheet
+          Your profile
         </Link>
       </div>
 
@@ -155,7 +231,7 @@ export default function Lobby() {
       {reading.length > 0 && (
         <section className="mt-8">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-semibold text-ink">
+            <h2 className="font-display text-2xl font-semibold text-ink">
               Currently reading
             </h2>
             <div className="flex rounded-full border border-line bg-surface p-0.5">
@@ -277,13 +353,12 @@ export default function Lobby() {
 
       {cloudConfigured && authEmail === null && (
         <section className="mt-8 rounded-2xl border border-gold/30 bg-surface p-4">
-          <h2 className="font-display text-xl font-semibold text-ink">
+          <h2 className="font-display text-2xl font-semibold text-ink">
             Save your progress
           </h2>
           <p className="mt-1 text-sm leading-6 text-muted">
-            Your shelves live on this device right now. An account keeps
-            them on every device, unlocks the front desk's picks, and
-            turns on quests.
+            Your data lives on this device right now. An account keeps it on
+            every device, unlocks personalized picks, and turns on quests.
           </p>
           <Link href="/auth" className="btn-primary mt-3 inline-block">
             Create an account
@@ -291,94 +366,115 @@ export default function Lobby() {
         </section>
       )}
 
-      {(!cloudConfigured || authEmail !== null) && (
-        <section className="mt-8 rounded-2xl border border-gold/30 bg-surface p-4">
-          <h2 className="font-display text-xl font-semibold text-ink">
-            Looking for something?
-          </h2>
-          <p className="mt-1 text-sm leading-6 text-muted">
-            Tell the front desk what you're in the mood for, and it picks a
-            book for your stack.
-          </p>
-          <Link href="/ask" className="btn-primary mt-3 inline-block">
-            Ask the front desk
-          </Link>
-        </section>
-      )}
-
-      <section className="mt-8 rounded-2xl border border-line bg-surface p-4">
-        <h2 className="font-display text-xl font-semibold text-ink">
-          Book polls
-        </h2>
-        <p className="mt-1 text-sm leading-6 text-muted">
-          The community weighs in on hype, head-to-heads, and heated
-          debates.
-        </p>
-        <Link href="/polls" className="btn-primary mt-3 inline-block">
-          Vote now
-        </Link>
+      <section className="mt-8">
+        <button
+          ref={pollsHeaderRef}
+          onClick={togglePolls}
+          aria-expanded={pollsOpen}
+          className="flex w-full items-center gap-3 text-left"
+        >
+          <span className="font-display text-2xl font-semibold text-ink">
+            Book polls
+          </span>
+          <span className="shrink-0 text-xs text-muted">
+            {SEED_POLLS.length} active
+          </span>
+          <svg
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden
+            className={`ml-auto h-4 w-4 shrink-0 text-muted transition-transform ${
+              pollsOpen ? "rotate-180" : ""
+            }`}
+          >
+            <path
+              fillRule="evenodd"
+              d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
+              clipRule="evenodd"
+            />
+          </svg>
+        </button>
+        {pollsOpen && (
+          <div className="mt-3 space-y-4">
+            {SEED_POLLS.slice(0, 2).map((poll) => (
+              <PollCard key={poll.id} poll={poll} votes={votes} onVote={vote} />
+            ))}
+            <Link
+              href="/polls"
+              className="inline-block text-sm text-gold underline-offset-4 hover:underline"
+            >
+              See more polls
+            </Link>
+          </div>
+        )}
       </section>
 
       {(!cloudConfigured || authEmail !== null) && (
         <section className="mt-8">
-          <h2 className="font-display text-xl font-semibold text-ink">Quests</h2>
-        <div className="mt-3 space-y-2.5">
-          {[...board.dailies, board.weekly]
-            .sort((a, b) => Number(a.done) - Number(b.done))
-            .map((state) => (
-              <div
-                key={state.quest.id}
-                className={`relative rounded-xl border p-4 transition-colors ${
-                  state.done
-                    ? "border-gold/50 bg-surface opacity-60"
-                    : "border-line bg-surface"
-                }`}
+          <button
+            ref={questsHeaderRef}
+            onClick={toggleQuests}
+            aria-expanded={questsOpen}
+            className="flex w-full items-center gap-3 text-left"
+          >
+            <span className="font-display text-2xl font-semibold text-ink">
+              Quests
+            </span>
+            <span
+              aria-hidden
+              className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"
+            >
+              <span
+                className="block h-full rounded-full bg-gold"
+                style={{
+                  width: `${(questsDone / questStates.length) * 100}%`,
+                }}
+              />
+            </span>
+            <span className="shrink-0 text-xs text-muted">
+              {questsDone}/{questStates.length}
+            </span>
+            <svg
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden
+              className={`h-4 w-4 shrink-0 text-muted transition-transform ${
+                questsOpen ? "rotate-180" : ""
+              }`}
+            >
+              <path
+                fillRule="evenodd"
+                d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </button>
+          {questsOpen && (
+            <div className="mt-3 space-y-2.5">
+              {questStates
+                .sort((a, b) => Number(a.done) - Number(b.done))
+                .map((state) => (
+                  <QuestCard
+                    key={state.quest.id}
+                    state={state}
+                    periodLabel={state === board.weekly ? "Weekly" : "Daily"}
+                  />
+                ))}
+              <Link
+                href="/quests"
+                className="block pt-1 text-sm text-gold underline-offset-4 hover:underline"
               >
-                {state.done && (
-                  <span
-                    aria-label="Quest complete"
-                    className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-gold text-sm font-bold text-surface"
-                  >
-                    ✓
-                  </span>
-                )}
-                <div className="flex items-baseline justify-between gap-3 pr-4">
-                  <p
-                    className={`font-semibold ${
-                      state.done ? "text-muted" : "text-ink"
-                    }`}
-                  >
-                    {state.quest.title}
-                  </p>
-                  <span className="shrink-0 text-xs uppercase tracking-wide text-muted">
-                    {state === board.weekly ? "Weekly" : "Daily"}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm leading-6 text-muted">
-                  {state.quest.copy}
-                </p>
-                <p className="mt-2 text-sm">
-                  {state.done ? (
-                    <span className="font-semibold text-gold">
-                      ✓ Complete · +{state.quest.xp} XP earned
-                    </span>
-                  ) : (
-                    <span className="text-muted">
-                      {Math.min(state.progress, state.goal)} of {state.goal} ·{" "}
-                      {state.quest.xp} XP
-                    </span>
-                  )}
-                </p>
-              </div>
-            ))}
-        </div>
-      </section>
+                See all quests
+              </Link>
+            </div>
+          )}
+        </section>
       )}
 
       {(!cloudConfigured || authEmail !== null) &&
         board.earnedAchievements.length > 0 && (
         <section className="mt-8">
-          <h2 className="font-display text-xl font-semibold text-ink">
+          <h2 className="font-display text-2xl font-semibold text-ink">
             Achievements
           </h2>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -398,7 +494,7 @@ export default function Lobby() {
       {recent.length > 0 && (
         <section className="mt-8">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-display text-xl font-semibold text-ink">
+            <h2 className="font-display text-2xl font-semibold text-ink">
               Recently finished
             </h2>
             <Link
@@ -449,6 +545,10 @@ export default function Lobby() {
       </section>
 
       {showTour && <Onboarding onDone={() => setShowTour(false)} />}
+      <QuestToasts
+        events={questEvents}
+        onDismiss={() => setQuestEvents([])}
+      />
       <TabBar />
     </main>
   );

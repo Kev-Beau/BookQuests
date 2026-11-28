@@ -69,7 +69,7 @@ export async function GET(request: Request) {
   const key = process.env.GOOGLE_BOOKS_API_KEY;
   if (!key) {
     return Response.json(
-      { error: "The catalog key is missing from the shelf." },
+      { error: "The catalog API key is missing from the server." },
       { status: 500 }
     );
   }

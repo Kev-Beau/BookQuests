@@ -70,15 +70,15 @@ export const QUIZ_JACKET_OVERRIDES: Partial<Record<string, string>> = {
 };
 
 export const OPENING_NARRATION = [
-  "You stumble into a vast and unexplored library — somewhere in here sits your next favorite book.",
-  "At the front desk, the librarian slides a stack of books across the counter. Rate each book according to its appeal to you, and the library will find your true personality.",
+  "Welcome to Bookquests. Answer a few questions and rate some books, and we'll map your reading taste.",
+  "Rate each book on how much it appeals to you. Your ratings shape your reading profile.",
 ];
 
 export const RATING_OPTIONS = [
   { value: 1, label: "Not for me" },
   { value: 2, label: "Maybe" },
   { value: 3, label: "Likely" },
-  { value: 4, label: "Hand it over" },
+  { value: 4, label: "Definitely" },
 ] as const;
 
 export interface ShelfBook {
@@ -295,7 +295,7 @@ export const TRAIT_LABELS: Record<TraitId, string> = {
   standalone: "Standalone reader",
   series: "Series devotee",
   "short-bias": "Short-book bias",
-  "doorstop-bias": "Doorstop appetite",
+  "doorstop-bias": "Long-book preference",
 };
 
 export interface StyleOption {

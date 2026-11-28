@@ -16,7 +16,7 @@ const body = EB_Garamond({
 export const metadata: Metadata = {
   title: "bookquests",
   description:
-    "A vast, unexplored library. Log the books you finish, earn your rank, and find your class.",
+    "A reading tracker that maps your taste across genres. Log the books you finish, earn XP, and watch your reading profile evolve.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

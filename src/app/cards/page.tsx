@@ -44,7 +44,7 @@ export default function CardsPreviewPage() {
           All six cards
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted">
-          Sample answers on every card, one per class. The naming hands out
+          Sample answers on every card, one per class. The quiz hands out
           exactly one of these.
         </p>
       </div>
@@ -55,10 +55,10 @@ export default function CardsPreviewPage() {
 
       <div className="flex flex-col items-center gap-3 pt-2">
         <Link href="/profile" className="text-muted underline-offset-4 hover:underline">
-          Your sheet
+          Your profile
         </Link>
         <Link href="/" className="text-muted underline-offset-4 hover:underline">
-          Back to the door
+          Back to home
         </Link>
       </div>
     </main>

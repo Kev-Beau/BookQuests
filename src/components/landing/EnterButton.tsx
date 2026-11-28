@@ -20,11 +20,11 @@ export default function EnterButton() {
 
   return named ? (
     <Link href="/profile" className="btn-primary mt-4">
-      Return to your sheet
+      Return to your profile
     </Link>
   ) : (
     <Link href="/quiz" className="btn-primary mt-4">
-      Enter the library
+      Get started
     </Link>
   );
 }

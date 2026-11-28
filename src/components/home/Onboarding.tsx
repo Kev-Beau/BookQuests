@@ -23,23 +23,23 @@ function markOnboardingDone(): void {
 const STEPS: Array<{ title: string; body: string }> = [
   {
     title: "Welcome to the library",
-    body: "Your account keeps your shelves, stacks, and sheet on every device you sign in from. Here's what you can do in here.",
+    body: "Your account keeps your library and stats on every device you sign in from. Here's what you can do in here.",
   },
   {
-    title: "Search and shelve",
+    title: "Search and save",
     body: "In your Library, search the catalog and stack anything that looks interesting. Start a book whenever you're ready.",
   },
   {
     title: "Log as you read",
-    body: "Log the page you're on during a reading session, mark books finished when you get there, or set them down guilt-free. Every page feeds your card.",
+    body: "Log the page you're on during a reading session, mark books finished when you get there, or DNF guilt-free. Every page feeds your profile.",
   },
   {
     title: "Pick your favorites",
-    body: "On your Sheet, choose up to five finished books to display as favorites for everyone who visits your profile.",
+    body: "On your Profile, choose up to five finished books to display as favorites for everyone who visits your profile.",
   },
   {
-    title: "Ask the front desk",
-    body: "Tell it your mood — how dark, how long — and it picks a book and slides it onto your stack.",
+    title: "Get a recommendation",
+    body: "Tell it your mood — how dark, how long — and it picks a book and adds it to your stack.",
   },
 ];
 

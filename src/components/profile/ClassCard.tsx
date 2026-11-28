@@ -61,7 +61,7 @@ export default function ClassCard({
     >
       <div className="rounded-2xl border border-gold/25 px-5 pb-7 pt-6">
         <p className="text-center text-xs uppercase tracking-[0.25em] text-muted">
-          The library names you
+          Your reading profile
         </p>
         <div className="mt-3 flex items-center justify-center gap-3">
           <h2 className="font-display text-5xl font-semibold leading-none text-ink">
@@ -77,7 +77,7 @@ export default function ClassCard({
         <p className="mt-3 text-center text-sm text-muted">
           {cls.leans.length > 0
             ? cls.leans.map((g) => GENRES[g].name).join(", ")
-            : "Every shelf"}
+            : "Every genre"}
         </p>
         <p className="mt-1 text-center text-gold">
           {player?.lean ?? result.lean
@@ -157,8 +157,8 @@ export default function ClassCard({
         </div>
         <p className="mt-1 text-center text-xs leading-5 text-muted">
           {hasDrifted
-            ? "Your web has grown since the naming. Reading and rating books keeps it evolving."
-            : "This shape comes from your naming answers. Log books and rate them to watch it evolve."}
+            ? "Your chart has grown since the quiz. Reading and rating books keeps it evolving."
+            : "This shape comes from your quiz answers. Log books and rate them to watch it evolve."}
         </p>
         {hasDrifted && (
           <p className="mt-1 text-center">
@@ -208,12 +208,12 @@ export default function ClassCard({
         </div>
         <p className="mt-3 text-center text-sm leading-6 text-muted">
           {standing && standing.rank.next
-            ? `Next rung: ${standing.rank.next.name}, ${standing.rank.booksToNext} more ${
+            ? `Next rank: ${standing.rank.next.name}, ${standing.rank.booksToNext} more ${
                 standing.rank.booksToNext === 1 ? "book" : "books"
               } in ${GENRES[standing.genre].name}.`
             : standing
-              ? "The top rung. The shelves bow."
-              : "Next rung: Adept at 5 finished books in one genre."}
+              ? "Top rank reached in this genre."
+              : "Next rank: Bookworm at 5 finished books in one genre."}
         </p>
 
         <div className="mt-4">

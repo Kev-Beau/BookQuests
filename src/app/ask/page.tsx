@@ -21,7 +21,7 @@ import TabBar from "@/components/nav/TabBar";
 // stands behind the pick. Per-book hand notes (a `note` field in the
 // pool) will replace this over time.
 const DESK_VOUCH =
-  "No catalog description for this one, so the desk vouches for it.";
+  "No catalog description available for this one.";
 
 type Length = "short" | "average" | "long" | "any";
 type Step = 1 | 2 | 3 | 4 | "result";
@@ -81,22 +81,22 @@ const READABLE_FAMILIES = FAMILY_ORDER.filter((f) => f !== "wayfarer");
 // Question one speaks the reader's language: genre words first, the
 // reason underneath.
 const FAMILY_ASK: Record<FamilyId, { genres: string; sub: string }> = {
-  dreamer: { genres: "Fantasy & Sci-Fi", sub: "to explore other worlds" },
+  dreamer: { genres: "Fantasy & Sci-Fi", sub: "for fantasy and sci-fi" },
   sleuth: {
     genres: "Mystery, Thriller & Horror",
-    sub: "to chase the answer",
+    sub: "for mysteries and thrillers",
   },
   heartweaver: {
     genres: "Romance, Contemporary & Literary",
-    sub: "to feel something deeply",
+    sub: "for romance and character-driven stories",
   },
   sage: {
     genres: "History, Science & Memoir",
-    sub: "to understand the world",
+    sub: "for history, science, and biography",
   },
   cultivator: {
     genres: "Self-Help, Money & Health",
-    sub: "to grow",
+    sub: "for self-improvement",
   },
   wayfarer: { genres: "A bit of everything", sub: "for the variety" },
 };
@@ -366,7 +366,7 @@ export default function AskPage() {
     return (
       <main className="mx-auto w-full max-w-md px-4 pb-28 pt-10">
         <p className="mb-2 text-center font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
-          The front desk
+          Recommendations
         </p>
         <h1 className="text-center font-display text-3xl font-semibold text-ink">
           What are you looking for?
@@ -401,7 +401,7 @@ export default function AskPage() {
         {step === 2 && (
           <div className="mt-8">
             <p className="mb-4 text-lg leading-8 text-muted">
-              Which shelf on the {CLASSES[family].name} side?
+              Which genre in {CLASSES[family].name}?
             </p>
             <div className="flex flex-col gap-3">
               {genresOf(family).map((g: GenreId) => (
@@ -423,9 +423,9 @@ export default function AskPage() {
                 }}
                 className={optionClasses}
               >
-                Librarian's choice
+                All genres
                 <span className="block text-sm text-muted">
-                  Any shelf in the family
+                  No preference — pick from the whole group
                 </span>
               </button>
             </div>
@@ -527,7 +527,7 @@ export default function AskPage() {
             </button>
           )}
           <Link href="/" className="text-muted underline-offset-4 hover:underline">
-            Back to the door
+            Back to home
           </Link>
         </div>
         <TabBar />
@@ -549,7 +549,7 @@ export default function AskPage() {
             style={{ animationDelay: "300ms" }}
           />
         </div>
-        <p className="text-lg text-muted">The desk is fetching the shelf.</p>
+        <p className="text-lg text-muted">Finding matches for you.</p>
         <TabBar />
       </main>
     );
@@ -559,14 +559,14 @@ export default function AskPage() {
     return (
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center gap-5 px-6 pb-28 pt-16 text-center">
         <p className="font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
-          The front desk
+          Recommendations
         </p>
         <h1 className="font-display text-3xl font-semibold leading-tight text-ink">
-          That shelf is empty tonight.
+          No matches left.
         </h1>
         <p className="max-w-sm text-lg leading-8 text-muted">
-          Everything matching your mood is already read, stacked, or set
-          aside. Loosen a dial, or give the desk a wider shelf to work with.
+          Everything matching your mood is already read, in your stack, or
+          set aside. Loosen a filter, or search all genres instead.
         </p>
         <div className="mt-2 flex flex-col items-center gap-3">
           <button
@@ -577,7 +577,7 @@ export default function AskPage() {
             }}
             className="btn-primary"
           >
-            Ask for the whole family
+            Search all genres
           </button>
           <button
             onClick={resetQuiz}
@@ -586,7 +586,7 @@ export default function AskPage() {
             Take the quiz again
           </button>
           <Link href="/" className="text-muted underline-offset-4 hover:underline">
-            Back to the door
+            Back to home
           </Link>
         </div>
         <TabBar />
@@ -597,13 +597,13 @@ export default function AskPage() {
   return (
     <main className="mx-auto w-full max-w-md px-4 pb-28 pt-10">
       <p className="mb-2 text-center font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
-        The front desk
+        Recommendations
       </p>
       <h1 className="text-center font-display text-3xl font-semibold text-ink">
-        The desk lays out the shelf.
+        Your matches
       </h1>
       <p className="mt-2 text-center text-sm text-muted">
-        Swipe the deck or tap a card behind.
+        Swipe to browse, or tap Previous.
       </p>
 
       {flash && (
@@ -690,7 +690,7 @@ export default function AskPage() {
         </button>
         <span className="text-sm text-muted">
           {selectedIdx + 1} of {candidates.length}
-          {selectedIdx === 0 && " · Desk's pick"}
+          {selectedIdx === 0 && " · Top pick"}
         </span>
         <button
           onClick={nextCard}
@@ -765,7 +765,7 @@ export default function AskPage() {
           Take the quiz again
         </button>
         <Link href="/" className="text-sm text-muted underline-offset-4 hover:underline">
-          Back to the door
+          Back to home
         </Link>
       </div>
       <TabBar />

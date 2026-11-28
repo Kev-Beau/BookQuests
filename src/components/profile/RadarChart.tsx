@@ -113,7 +113,7 @@ export default function RadarChart({
             className="fill-muted"
             fontSize={10.5}
           >
-            {CLASSES[axis].name}
+            {CLASSES[axis].shortName}
           </text>
         );
       })}

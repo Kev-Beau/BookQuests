@@ -20,8 +20,8 @@ export interface QuestDef {
 export const DAILY_POOL: QuestDef[] = [
   {
     id: "daily-log",
-    title: "Turn a page",
-    copy: "Log any reading activity today, a finish or a set-down.",
+    title: "Log your reading",
+    copy: "Log any reading activity today — a finish or a DNF.",
     xp: 25,
     metric: "log-any",
     goal: 1,
@@ -55,8 +55,8 @@ export const WEEKLY_POOL: QuestDef[] = [
   },
   {
     id: "weekly-new-shelf",
-    title: "An unvisited shelf",
-    copy: "Finish a book from a shelf you had never finished on before this week.",
+    title: "A new genre",
+    copy: "Finish a book from a genre you hadn't finished in before this week.",
     xp: 75,
     metric: "new-shelf",
     goal: 1,
@@ -77,18 +77,18 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   },
   {
     id: "five-shelves",
-    title: "Five Shelves",
-    copy: "Finish books on five different shelves.",
+    title: "Five Genres",
+    copy: "Finish books on five different genres.",
   },
   {
     id: "shelf-devotee",
-    title: "Shelf Devotee",
-    copy: "Finish five books from a single shelf.",
+    title: "Genre Regular",
+    copy: "Finish five books from a single genre.",
   },
   {
     id: "the-long-road",
     title: "Well Rounded",
-    copy: "Finish a book in all five families.",
+    copy: "Finish a book in all five genre groups.",
   },
   {
     id: "seasoned",

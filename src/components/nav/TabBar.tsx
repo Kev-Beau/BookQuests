@@ -6,8 +6,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/", label: "Home" },
   { href: "/library", label: "Library" },
-  { href: "/log", label: "Log" },
-  { href: "/profile", label: "Sheet" },
+  { href: "/profile", label: "Profile" },
   { href: "/settings", label: "Settings" },
 ];
 
@@ -30,8 +29,8 @@ export default function TabBar() {
               <span aria-hidden className="text-base leading-none">
                 {tab.href === "/" && "⌂"}
                 {tab.href === "/library" && "▤"}
-                {tab.href === "/log" && "✎"}
                 {tab.href === "/profile" && "♪"}
+                {tab.href === "/settings" && "⚙"}
               </span>
               {tab.label}
             </Link>

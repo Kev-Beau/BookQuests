@@ -224,7 +224,7 @@ export default function QuizFlow() {
       {phase === "opening" && (
         <div className="flex flex-1 flex-col items-center justify-center gap-8 py-12 text-center">
           <p className="font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
-            The Naming
+            Reading quiz
           </p>
           <div className="space-y-5 text-left">
             {OPENING_NARRATION.map((paragraph) => (
@@ -234,10 +234,10 @@ export default function QuizFlow() {
             ))}
           </div>
           <button onClick={start} className="btn-primary">
-            Step inside
+            Start
           </button>
           <Link href="/" className="text-muted underline-offset-4 hover:underline">
-            Back to the door
+            Back to home
           </Link>
         </div>
       )}
@@ -245,27 +245,26 @@ export default function QuizFlow() {
       {phase === "focus" && (
         <div className="mt-8">
           <p className="mb-4 text-lg leading-8 text-muted">
-            First, so the shelves know which books to show you:
+            First, so we know which books to show you:
           </p>
           <div className="flex flex-col gap-3">
             <button onClick={() => beginShelves("fiction")} className={optionClasses}>
               <span className="font-semibold">Fiction</span>
               <span className="block text-sm text-muted">
-                Stories first: fantasy, mystery, romance, and worlds that
-                don't exist.
+                Fiction first: fantasy, mystery, romance, and more.
               </span>
             </button>
             <button onClick={() => beginShelves("nonfiction")} className={optionClasses}>
               <span className="font-semibold">Nonfiction</span>
               <span className="block text-sm text-muted">
-                True shelves: history, science, memoir, and books about real
-                life.
+                Nonfiction first: history, science, memoir, and books about
+                real life.
               </span>
             </button>
             <button onClick={() => beginShelves("both")} className={optionClasses}>
               <span className="font-semibold">Both</span>
               <span className="block text-sm text-muted">
-                I roam. Show me everything.
+                Both. Show me everything.
               </span>
             </button>
           </div>
@@ -343,11 +342,11 @@ function ShelfScreen({
 }) {
   return (
     <div className="flex flex-col">
-      <Kicker>The shelves · {index + 1} of {total}</Kicker>
+      <Kicker>Book ratings · {index + 1} of {total}</Kicker>
       {canGoBack && <BackButton onClick={onBack} />}
       <p className="mt-6 text-lg leading-8 text-ink">{book.jacket}</p>
       <p className="mt-8 mb-3 text-sm uppercase tracking-wide text-muted">
-        How likely are you to pull this off the shelf?
+        How likely are you to read this?
       </p>
       <div className="flex flex-col gap-3">
         {RATING_OPTIONS.map((option) => (
@@ -373,7 +372,7 @@ function StyleScreen({
 }) {
   return (
     <div className="flex flex-col">
-      <Kicker>The front desk</Kicker>
+      <Kicker>Preferences</Kicker>
       {canGoBack && <BackButton onClick={onBack} />}
       <h2 className="font-display text-3xl font-semibold leading-tight text-ink">
         {question.question}
@@ -403,7 +402,7 @@ function NamingScreen({
 }) {
   return (
     <div className="flex flex-col">
-      <Kicker>The naming</Kicker>
+      <Kicker>Reading quiz</Kicker>
       {canGoBack && <BackButton onClick={onBack} />}
       <h2 className="font-display text-3xl font-semibold leading-tight text-ink">
         One last question.
@@ -435,9 +434,9 @@ function ResultScreen({
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-5 py-12 text-center">
       <p className="font-display text-sm font-semibold uppercase tracking-[0.3em] text-gold">
-        The naming
+        Your result
       </p>
-      <p className="text-lg text-muted">The library names you</p>
+      <p className="text-lg text-muted">Your reading profile</p>
       <h1 className="font-display text-6xl font-semibold text-ink">
         {cls.name}
       </h1>
@@ -454,7 +453,7 @@ function ResultScreen({
           size={190}
         />
         <p className="mt-1 text-center text-xs leading-5 text-muted">
-          This web grows with every book you read and rate.
+          This chart grows with every book you read and rate.
         </p>
       </div>
 
@@ -477,26 +476,26 @@ function ResultScreen({
       {signedOut && (
         <div className="mt-2 w-full max-w-sm rounded-xl border border-gold/30 bg-surface p-4">
           <p className="text-sm leading-6 text-muted">
-            Create an account to keep this card safe, unlock the front desk's
-            picks, and turn on quests.
+            Create an account to save your result, unlock personalized picks,
+            and turn on quests.
           </p>
           <Link href="/auth?mode=signup" className="btn-primary mt-3 inline-block">
-            Save my card
+            Save my result
           </Link>
         </div>
       )}
       <div className="mt-6 flex flex-col items-center gap-3">
         <Link href="/profile" className="btn-primary">
-          Open your character sheet
+          Open your profile
         </Link>
         <button
           onClick={onRetake}
           className="text-muted underline-offset-4 hover:underline"
         >
-          Walk the shelves again
+          Retake the quiz
         </button>
         <Link href="/" className="text-muted underline-offset-4 hover:underline">
-          Back to the door
+          Back to home
         </Link>
       </div>
     </div>

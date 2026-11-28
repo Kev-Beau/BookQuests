@@ -59,6 +59,7 @@ export const GENRES: Record<GenreId, GenreDef> = {
 export interface ClassDef {
   id: FamilyId;
   name: string;
+  shortName: string;
   readsFor: string;
   cardCopy: string;
   leans: GenreId[];
@@ -67,50 +68,56 @@ export interface ClassDef {
 export const CLASSES: Record<FamilyId, ClassDef> = {
   dreamer: {
     id: "dreamer",
-    name: "Dreamer",
-    readsFor: "other worlds",
+    name: "Fantasy & Sci-Fi",
+    shortName: "Fantasy",
+    readsFor: "fantasy, sci-fi, and folklore",
     cardCopy:
-      "You crave worlds with their own weather, their own laws, and their own maps. You see the door, and you open it.",
+      "You read fantasy and science fiction: invented worlds, magic systems, far futures, and retold myths.",
     leans: ["fantasy", "scifi", "folklore"],
   },
   sleuth: {
     id: "sleuth",
-    name: "Sleuth",
-    readsFor: "the grip",
+    name: "Mystery & Thriller",
+    shortName: "Mystery",
+    readsFor: "mystery, thriller, and horror",
     cardCopy:
-      "You need to know who did it, who's coming, and what's waiting at the end of the hall.",
+      "You read mystery, thriller, and horror: whodunits, page-turners, and books that keep you up at night.",
     leans: ["mystery", "thriller", "horror"],
   },
   heartweaver: {
     id: "heartweaver",
-    name: "Heartweaver",
-    readsFor: "people",
+    name: "Romance & Literary",
+    shortName: "Romance",
+    readsFor: "romance, contemporary, literary, and historical fiction",
     cardCopy:
-      "You read for people. What they want, what it costs to get it, and who they'll turn into if they get what they want.",
+      "You read for people: romance, contemporary stories, literary fiction, and historical drama.",
     leans: ["romance", "contemporary", "literary", "historical"],
   },
   sage: {
     id: "sage",
-    name: "Sage",
-    readsFor: "understanding",
+    name: "Nonfiction",
+    shortName: "Nonfiction",
+    readsFor: "history, science, and biography",
     cardCopy:
-      "The world we live in is deeper and more interesting than any fictional universe could ever be. How we got here is the real story, and you want to read it all.",
+      "You read nonfiction: history, science, and biography. The real world is the most interesting story there is.",
     leans: ["history", "science", "memoir"],
   },
   cultivator: {
     id: "cultivator",
-    name: "Cultivator",
-    readsFor: "change",
+    name: "Self-Help",
+    shortName: "Self-Help",
+    readsFor: "self-improvement, money, and health",
     cardCopy:
-      "You read to become the best version of yourself. Money, habits, health, and work. You are the only one living this story, so how do you make it the best book on the shelf?",
+      "You read to improve your life: self-improvement, money, health, and habits.",
     leans: ["self-improvement", "money", "health"],
   },
   wayfarer: {
     id: "wayfarer",
     name: "Wayfarer",
-    readsFor: "variety",
+    shortName: "Wayfarer",
+    readsFor: "a bit of everything",
     cardCopy:
-      "You read wide. A mystery this week, a history the next. No single shelf holds you, and none has to. The library is one room from where you stand.",
+      "You read widely across every genre. One week a mystery, the next a history — no single genre holds you.",
     leans: [],
   },
 };
@@ -127,12 +134,12 @@ export const FAMILY_ORDER: FamilyId[] = [
 // Shared rank ladder (v1), per docs/01-classes.md.
 // Ranks are earned per genre from logged, finished books. Thresholds are provisional.
 export const RANK_LADDER = [
-  { name: "Initiate", books: 1 },
-  { name: "Adept", books: 5 },
-  { name: "Keeper", books: 12 },
-  { name: "Curator", books: 25 },
-  { name: "Master", books: 50 },
-  { name: "Librarian", books: 100 },
+  { name: "Reader", books: 1 },
+  { name: "Bookworm", books: 5 },
+  { name: "Avid Reader", books: 12 },
+  { name: "Devoted Reader", books: 25 },
+  { name: "Power Reader", books: 50 },
+  { name: "Super Reader", books: 100 },
 ] as const;
 
 // Gentle pastel wash per class, applied to the card background. Gold
