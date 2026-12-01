@@ -92,17 +92,23 @@ export default function SettingsPage() {
     const currentFamily = loadPlayer()?.classId ?? "dreamer";
     try {
       const summary = await remapAutoGenres(setRepairProgress);
+      const coversNote =
+        summary.coversFilled > 0
+          ? ` · ${summary.coversFilled} covers found`
+          : "";
       if (summary.changed > 0) {
         const family = summary.evolvedTo ?? currentFamily;
         setRepairMessage(
-          `${summary.changed} of ${summary.checked} books re-mapped. Your reading profile is now ${CLASSES[family].name}.`
+          `${summary.changed} of ${summary.checked} books re-mapped. Your reading profile is now ${CLASSES[family].name}.${coversNote}`
         );
       } else if (summary.unresolved > 0) {
         setRepairMessage(
-          `${summary.checked} books checked; ${summary.unresolved} still need the catalog — try again when you're online.`
+          `${summary.checked} books checked; ${summary.unresolved} still need the catalog — try again when you're online.${coversNote}`
         );
       } else {
-        setRepairMessage(`All ${summary.checked} books already match.`);
+        setRepairMessage(
+          `All ${summary.checked} books already match.${coversNote}`
+        );
       }
       setRepairState("done");
     } catch {

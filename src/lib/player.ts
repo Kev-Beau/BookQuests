@@ -323,11 +323,13 @@ export function applyFinishedBook(
   return { state: next, events };
 }
 
-// Repair pass: rebuild genre counts and votes from the finished log, as
-// though every book had been shelved correctly from the start. XP is
-// untouched; only the lean and the class can move. Entries the log lost to
-// the 2000-entry cap or erasure keep their counted books, voting the
-// default weight — the same orphan rule as the v1 migration.
+// Repair pass: rebuild genre counts and votes purely from the finished
+// log, as though every book had been shelved correctly from the start.
+// XP is untouched; only the lean and the class can move. The log is the
+// only input — counts the log lost to the 2000-entry cap or erasure do
+// not survive, so ghost votes can never pin a stale card in place (this
+// is deliberately stricter than the one-time v1 migration, which
+// preserved them).
 export function rebuildFromLog(
   state: PlayerState,
   finished: LogEntry[]
@@ -339,23 +341,14 @@ export function rebuildFromLog(
     affinityByGenre: { ...state.affinityByGenre },
   };
 
-  const rebuilt = {} as Record<GenreId, number>;
   for (const genre of Object.keys(GENRES) as GenreId[]) {
-    rebuilt[genre] = 0;
     next.booksByGenre[genre] = 0;
     next.affinityByGenre[genre] = 0;
   }
   for (const entry of finished) {
-    rebuilt[entry.genre] = (rebuilt[entry.genre] ?? 0) + 1;
     next.booksByGenre[entry.genre] = (next.booksByGenre[entry.genre] ?? 0) + 1;
     next.affinityByGenre[entry.genre] =
       (next.affinityByGenre[entry.genre] ?? 0) + weightFor(entry.rating);
-  }
-
-  for (const genre of Object.keys(GENRES) as GenreId[]) {
-    const orphans = Math.max(0, (state.booksByGenre[genre] ?? 0) - rebuilt[genre]);
-    next.booksByGenre[genre] += orphans;
-    next.affinityByGenre[genre] += orphans * BOOK_AFFINITY_WEIGHT;
   }
 
   // Same lean rule as applyFinishedBook; a wayfarer has no lean to shift.

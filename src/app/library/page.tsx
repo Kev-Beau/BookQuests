@@ -42,46 +42,95 @@ const SHELVES: Array<{ id: Shelf; label: string }> = [
 // Cover backfill for imported books. CSV imports carry no jacket, so the
 // shelves would be gray blocks forever; this fetches one lazily the first
 // time its placeholder scrolls into view. In-flight lookups are deduped,
-// and three consecutive catalog failures stop the session (missing API
-// key), mirroring the genre-lookup guard.
+// and three consecutive failures per source stop that source for the
+// session (missing API key, dead network), mirroring the genre-lookup
+// guards. Open Library covers backstop Google.
 const coverCache = new Map<string, Promise<string | null>>();
 let coverFailures = 0;
+let coverOlFailures = 0;
+
+async function fetchOlCover(
+  title: string,
+  author: string
+): Promise<string | null> {
+  if (coverOlFailures >= 3) return null;
+  const qTitle = stripSeriesSuffix(title).split(":")[0].trim();
+  if (!qTitle) return null;
+  const params = new URLSearchParams({
+    title: qTitle,
+    fields: "title,author_name,cover_i",
+    limit: "3",
+  });
+  if (author) params.set("author", author);
+  const surname = authorKey(author);
+  try {
+    const res = await fetch(`https://openlibrary.org/search.json?${params}`);
+    if (!res.ok) {
+      coverOlFailures++;
+      return null;
+    }
+    coverOlFailures = 0;
+    const data = (await res.json()) as {
+      docs?: Array<{ author_name?: string[]; cover_i?: number }>;
+    };
+    const doc = (data.docs ?? []).find(
+      (d) =>
+        surname === "" ||
+        d.author_name?.some((a) => authorKey(a) === surname)
+    );
+    return doc?.cover_i && doc.cover_i > 0
+      ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`
+      : null;
+  } catch {
+    coverOlFailures++;
+    return null;
+  }
+}
 
 function fetchCover(title: string, author: string): Promise<string | null> {
-  if (coverFailures >= 3) return Promise.resolve(null);
+  if (coverFailures >= 3 && coverOlFailures >= 3) {
+    return Promise.resolve(null);
+  }
   const key = matchKeyOf(title, author);
   const cached = coverCache.get(key);
   if (cached) return cached;
   const lookup = (async () => {
-    try {
-      const res = await fetch(
-        `/api/books/search?q=${encodeURIComponent(
-          `${stripSeriesSuffix(title)} ${author}`.trim()
-        )}`
-      );
-      if (!res.ok) {
+    if (coverFailures < 3) {
+      try {
+        const res = await fetch(
+          `/api/books/search?q=${encodeURIComponent(
+            `${stripSeriesSuffix(title)} ${author}`.trim()
+          )}`
+        );
+        if (!res.ok) {
+          coverFailures++;
+        } else {
+          coverFailures = 0;
+          const data = (await res.json()) as {
+            results?: Array<{
+              title: string;
+              author: string;
+              coverUrl: string | null;
+            }>;
+          };
+          // Same verification the desk's jacket fetch uses: title head
+          // containment, plus the lead author's surname when we have one.
+          const needle = normalize(stripSeriesSuffix(title)).slice(0, 14);
+          const surname = authorKey(author);
+          const match = (data.results ?? []).find(
+            (r) =>
+              r.title &&
+              normalize(stripSeriesSuffix(r.title)).includes(needle) &&
+              (surname === "" || authorKey(r.author) === surname)
+          );
+          if (match?.coverUrl) return match.coverUrl;
+        }
+      } catch {
         coverFailures++;
-        return null;
       }
-      coverFailures = 0;
-      const data = (await res.json()) as {
-        results?: Array<{ title: string; author: string; coverUrl: string | null }>;
-      };
-      // Same verification the desk's jacket fetch uses: title head
-      // containment, plus the lead author's surname when we have one.
-      const needle = normalize(stripSeriesSuffix(title)).slice(0, 14);
-      const surname = authorKey(author);
-      const match = (data.results ?? []).find(
-        (r) =>
-          r.title &&
-          normalize(stripSeriesSuffix(r.title)).includes(needle) &&
-          (surname === "" || authorKey(r.author) === surname)
-      );
-      return match?.coverUrl ?? null;
-    } catch {
-      coverFailures++;
-      return null;
     }
+    // Google had nothing (or is out for the session): Open Library.
+    return fetchOlCover(title, author);
   })();
   coverCache.set(key, lookup);
   return lookup;

@@ -65,11 +65,11 @@ const CATEGORY_RULES: Array<{ genre: GenreId; keywords: string[] }> = [
 const TEXT_RULES: Array<{ genre: GenreId; keywords: string[] }> = [
   {
     genre: "scifi",
-    keywords: ["science fiction", "spaceship", "spacecraft", "alien", "galaxy", "interstellar", "cyborg", "android", "space colony", "generation ship", "dystopia"],
+    keywords: ["science fiction", "spaceship", "spacecraft", "alien", "galaxy", "interstellar", "cyborg", "android", "space colony", "generation ship", "dystopia", "time travel", "post-apocalyptic"],
   },
   {
     genre: "fantasy",
-    keywords: ["wizard", "sorcer", "dragon", "elf", "elves", "prophecy", "kingdom", "magical", "dark lord", "epic fantasy"],
+    keywords: ["wizard", "sorcer", "dragon", "elf", "elves", "prophecy", "kingdom", "magical", "dark lord", "epic fantasy", "litrpg", "dungeon crawler"],
   },
   { genre: "folklore", keywords: ["folklore", "myth", "fairy tale", "legend of"] },
   {
@@ -82,7 +82,7 @@ const TEXT_RULES: Array<{ genre: GenreId; keywords: string[] }> = [
   },
   {
     genre: "horror",
-    keywords: ["horror", "ghost story", "haunted house", "possessed", "exorcism", "supernatural"],
+    keywords: ["horror", "ghost story", "haunted house", "possessed", "exorcism", "supernatural", "zombie"],
   },
   {
     genre: "romance",

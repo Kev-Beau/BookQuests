@@ -9,9 +9,12 @@
 import Papa from "papaparse";
 import type { FamilyId, GenreId } from "@/data/classes";
 import {
+  catalogGuardTripped,
   lookupCatalogGenre,
   lookupPoolGenre,
-  resetCatalogFailures,
+  lookupSubjects,
+  olGuardTripped,
+  resetLookupGuards,
   sleep,
   type MatchProgress,
 } from "@/lib/genre-lookup";
@@ -283,9 +286,12 @@ function genreFor(row: ParsedRow): { genre: GenreId; guessed: boolean; unshelved
   return { genre: "literary", guessed: true, unshelved: true };
 }
 
-// Cap on online catalog lookups per import; beyond it the offline guess
-// stands, disclosed as unshelved in the preview.
+// Caps on online lookups per import; beyond them the offline guess
+// stands, disclosed as unshelved in the preview. Open Library gets the
+// larger budget: it needs no key and carries the subject tags that
+// resolve popular fiction.
 const MAX_CATALOG_LOOKUPS = 200;
+const MAX_SUBJECT_LOOKUPS = 600;
 
 export async function buildImportPlan(
   text: string,
@@ -386,7 +392,9 @@ export async function buildImportPlan(
       genre: shelfInfo.genre,
       guessed: shelfInfo.guessed,
       source,
-      categories: row.genres.length > 0 ? row.genres : undefined,
+      // Always kept on the record, even when the genre came from the pool
+      // or a catalog hit — repair passes re-guess offline from these tags.
+      categories: categoryHaystack(row),
     };
 
     if (row.shelf === "currently-reading") {
@@ -410,26 +418,50 @@ export async function buildImportPlan(
     }
   }
 
-  // Catalog tier: books the offline chain couldn't shelve each get one
-  // Google Books lookup, throttled, with a progress tick per book. A hit
-  // also keeps the fetched categories on the record so future repair
-  // passes can re-judge it offline.
-  const pending = rows
-    .filter((r) => r.unshelved && r.book)
-    .slice(0, MAX_CATALOG_LOOKUPS);
-  resetCatalogFailures();
-  for (let i = 0; i < pending.length; i++) {
-    const book = pending[i].book as BookRecord;
+  // Online tiers for books the offline chain couldn't shelve: Google
+  // Books first, then Open Library subjects for whatever is still
+  // unresolved. Each tier is capped and throttled, and the throttle sleep
+  // is skipped once that tier's failure guard has tripped so offline runs
+  // fast-fail. A hit fills the genre, merges the fetched tags into the
+  // record's categories (so future repair passes re-judge offline), and
+  // grabs a jacket when missing.
+  const pending = rows.filter((r) => r.unshelved && r.book);
+  resetLookupGuards();
+
+  const googleBatch = pending.slice(0, MAX_CATALOG_LOOKUPS);
+  for (let i = 0; i < googleBatch.length; i++) {
+    const row = googleBatch[i];
+    const book = row.book as BookRecord;
     const hit = await lookupCatalogGenre(book.title, book.author);
+    if (!catalogGuardTripped()) await sleep(130);
     if (hit) {
       book.genre = hit.genre;
       book.categories = [
         ...new Set([...(book.categories ?? []), ...hit.categories]),
       ];
-      pending[i].unshelved = false;
+      if (!book.coverUrl && hit.coverUrl) book.coverUrl = hit.coverUrl;
+      row.unshelved = false;
     }
     onProgress?.({ done: i + 1, total: pending.length });
-    await sleep(130);
+  }
+
+  const olBatch = pending
+    .filter((r) => r.unshelved)
+    .slice(0, MAX_SUBJECT_LOOKUPS);
+  for (let i = 0; i < olBatch.length; i++) {
+    const row = olBatch[i];
+    const book = row.book as BookRecord;
+    const hit = await lookupSubjects(book.title, book.author);
+    if (!olGuardTripped()) await sleep(350);
+    if (hit) {
+      book.genre = hit.genre;
+      book.categories = [
+        ...new Set([...(book.categories ?? []), ...hit.subjects]),
+      ];
+      if (!book.coverUrl && hit.coverUrl) book.coverUrl = hit.coverUrl;
+      row.unshelved = false;
+    }
+    onProgress?.({ done: googleBatch.length + i + 1, total: pending.length });
   }
   counts.unshelved = rows.filter((r) => r.unshelved).length;
 

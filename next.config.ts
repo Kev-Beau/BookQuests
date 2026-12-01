@@ -5,7 +5,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "books.google.com" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "books.google.com" },
+      { protocol: "https", hostname: "covers.openlibrary.org" },
+    ],
   },
   turbopack: {
     rules: {
